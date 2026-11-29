@@ -1,17 +1,20 @@
-// BC.Game Crash Autonomous Engine: 4+ RED -> GREEN/MOON Protocol
+// BC.Game Crash Autonomous Engine: 4+ RED -> two-round GREEN/MOON pair Protocol
 // Implements:
-// 1. Trigger Pattern (REPLACES the old Red -> Moon pattern):
+// 1. Trigger Pattern (REPLACES the previous single green/moon arming rule):
 //    - Track consecutive RED rounds (1.00x - 1.99x). Prior rounds do not matter.
-//    - Arm only when the streak has reached AT LEAST 4 consecutive reds.
-//    - The FIRST non-red round after the streak must be GREEN (2.00x-9.99x) or
-//      MOON (10.00x-99.00x). If it is red, the streak simply continues.
-//    - COMMIT on the round IMMEDIATELY AFTER that green/moon round.
-//    - If that green/moon round is a MOON > 99.00x, SKIP the would-be commit
-//      round entirely and restart tracking from zero.
-//    - No round before the consecutive red streak matters (Moon->Red->Moon
-//      exclusion removed).
+//    - Once the streak has reached AT LEAST 4 reds, watch the next two settled
+//      rounds as a pair:
+//        GREEN -> GREEN   : ARM, commit on the next round
+//        GREEN -> MOON    : ARM, commit on the next round
+//        MOON  -> GREEN   : ARM, commit on the next round
+//        MOON  -> MOON    : NO ARM, reset and hunt a fresh 4+ red streak
+//    - A lone non-red (not followed by a qualifying partner) is counted INTO
+//      the ongoing streak; tracking continues rather than resetting.
+//    - A MOON above 99.00x aborts and resets immediately, and the following
+//      round (the would-be commit round) is skipped entirely.
+//    - Startup: tracking ALWAYS begins from zero; pre-existing pills ignored.
 // 2. Execution Parameters:
-//    - Auto Cash Out: Hardcoded 1.02x
+//    - Auto Cash Out: Hardcoded 1.05x
 //    - Stake: 100% All-In available balance (Just-In-Time allocation)
 // 3. Cadence: Continuous Active Hunting (no hourly limit, 24/7)
 // 4. Pre-Flight Lag & Motion Sentinel:
@@ -20,9 +23,8 @@
 //    - Requires 3 seconds of clean, smooth animation before allowing execution
 // 5. Emergency Queued Order Cancellation:
 //    - Actively checks during the countdown window
-//    - Immediately clicks "Cancel" on lag spike, missing round data, or
-//      pattern invalidation, and resets stake to 0
-// 6. Startup: tracking ALWAYS begins from zero; pre-existing pills are ignored
+//    - Immediately clicks "Cancel" on lag spike, missing data, or reset, and
+//      resets stake to 0 for absolute safety
 
 (() => {
   if (window.__crash_bot_interval) {
@@ -37,6 +39,7 @@
   const prevLogs = window.__CRASH_BOT__?.logs || [];
   const prevHistory = window.__CRASH_BOT__?.history || [];
 
+  const CASHOUT = 1.05;
   const RED_MAX = 2.00;
   const MOON_MIN = 10.00;
   const SUPER_MOON_ABOVE = 99.00;
@@ -46,13 +49,14 @@
   const isRed = (m) => m >= 1 && m < RED_MAX;
   const isMoon = (m) => m >= MOON_MIN;
   const isSuperMoon = (m) => m > SUPER_MOON_ABOVE;
+  const kindOf = (m) => (isMoon(m) ? 'MOON' : 'GREEN');
 
   window.__CRASH_BOT__ = {
     active: true,
     autoOrderEnabled: true,
     autoBetEnabled: true, // Backwards-compatible alias
-    targetCashout: 1.02,
-    mode: 'RED_STREAK_GREEN_MOON_PROTOCOL',
+    targetCashout: CASHOUT,
+    mode: 'RED_STREAK_PAIR_PROTOCOL',
     phase: 'hunting', // 'hunting' | 'armed' | 'queued' | 'lag_hold' | 'settled'
     history: prevHistory,
     lastLoggedMult: null,
@@ -61,8 +65,9 @@
 
     // Pattern state (starts from zero on every injection / reload)
     streak: {
-      count: 0,
-      reds: [],
+      count: 0,          // reds + lone non-reds in the current tracking line
+      reds: [],          // all reds seen in the current line
+      pair: [],          // first non-red of the required two-round pair
       armed: false,
       armedAt: 0,
       trigger: null,
@@ -78,7 +83,6 @@
     lastTriggerReason: null,
     lastStake: 0,
 
-    // Lag Sentinel State
     lagSentinel: {
       lastFrameTime: performance.now(),
       maxFrameDelta: 0,
@@ -144,6 +148,7 @@
     const b = window.__CRASH_BOT__;
     b.streak.count = 0;
     b.streak.reds = [];
+    b.streak.pair = [];
     b.streak.armed = false;
     b.streak.armedAt = 0;
     b.streak.trigger = null;
@@ -154,10 +159,10 @@
     if (reason) b.streak.lastEvent = reason;
   }
 
-  // Arm the commit: the next round after a qualifying green/moon is the target.
-  function armTrigger(nonRed) {
+  // Arm after a qualifying two-round pair. Commit on the NEXT round.
+  function armTrigger(first, second) {
     const b = window.__CRASH_BOT__;
-    const kind = isMoon(nonRed) ? 'MOON' : 'GREEN';
+    const label = `${kindOf(first)}+${kindOf(second)}`;
     b.patternMatched = true;
     b.readyToExecuteNextRound = true;
     b.readyToBetNextRound = true;
@@ -166,22 +171,23 @@
     b.streak.trigger = {
       redStreak: b.streak.count,
       reds: b.streak.reds.slice(),
-      nonRed,
-      kind
+      pair: [first, second],
+      label
     };
+    b.streak.pair = [];
     b.phase = 'armed';
-    b.lastTriggerReason = `QUALIFIED: ${b.streak.count} consecutive REDs -> ${nonRed.toFixed(2)}x (${kind}) -> COMMIT on the next round`;
+    b.lastTriggerReason = `QUALIFIED: ${b.streak.count} streak rounds -> ${first.toFixed(2)}x ${kindOf(first)} + ${second.toFixed(2)}x ${kindOf(second)} (${label}) -> COMMIT on the next round`;
     b.streak.lastEvent = b.lastTriggerReason;
     logEvent('pattern_armed', {
       redStreak: b.streak.count,
       reds: b.streak.reds.slice(),
-      greenOrMoon: nonRed,
-      kind
+      pair: [first, second],
+      label
     });
     console.log(`[Crash Bot] ${b.lastTriggerReason}`);
   }
 
-  // Process one newly settled round through the streak state machine.
+  // Process one newly settled round through the streak + pair state machine.
   function processNewRound(mult) {
     const b = window.__CRASH_BOT__;
     if (!Number.isFinite(mult)) return;
@@ -198,13 +204,11 @@
       return;
     }
 
-    // Super-moon abort: the round we just skipped is the would-be commit round.
-    // It is NOT counted; the next round becomes round one of a new tracking line.
+    // Super-moon abort: the following round is the would-be commit round and
+    // is skipped entirely; tracking restarts from zero after it.
     if (b.streak.skipNextRound) {
       b.streak.skipNextRound = false;
-      b.streak.count = 0;
-      b.streak.reds = [];
-      b.streak.lastEvent = 'Tracking restarted from zero after super-moon skip';
+      resetPattern('Tracking restarted from zero after super-moon skip');
       return;
     }
 
@@ -215,7 +219,18 @@
       return;
     }
 
+    // Super-moon aborts wherever it appears: alone, or as either half of a pair.
+    if (isSuperMoon(mult)) {
+      resetPattern(`SUPER MOON ${mult.toFixed(2)}x > 99.00x - ABORT, commit skipped, tracking reset to zero`);
+      b.streak.skipNextRound = true;
+      logEvent('super_moon_skip', { mult, reason: 'Moon exceeded 99.00x; would-be commit round skipped' });
+      console.log(`[Crash Bot] SUPER MOON ${mult.toFixed(2)}x > 99.00x - aborting and resetting.`);
+      return;
+    }
+
     if (isRed(mult)) {
+      // A lone non-red followed by a red is folded into the streak.
+      b.streak.pair = [];
       b.streak.count += 1;
       b.streak.reds.unshift(mult);
       if (b.streak.reds.length > 12) b.streak.reds.pop();
@@ -223,20 +238,30 @@
       return;
     }
 
-    // First non-red after a qualifying streak.
-    if (b.streak.count >= MIN_REDS) {
-      if (isSuperMoon(mult)) {
-        resetPattern(`SUPER MOON ${mult.toFixed(2)}x > 99.00x - commit SKIPPED, tracking reset to zero`);
-        b.streak.skipNextRound = true;
-        logEvent('super_moon_skip', { mult, reason: 'Moon exceeded 99.00x; would-be commit round skipped' });
-        console.log(`[Crash Bot] SUPER MOON ${mult.toFixed(2)}x > 99.00x - skipping commit, resetting tracking.`);
-        return;
-      }
-      armTrigger(mult);
+    // Green or Moon (<= 99.00x).
+    if (b.streak.count < MIN_REDS) {
+      resetPattern(`Non-red ${mult.toFixed(2)}x before ${MIN_REDS} reds - reset to zero`);
       return;
     }
 
-    resetPattern(`Non-red ${mult.toFixed(2)}x before ${MIN_REDS} reds - reset to zero`);
+    if (b.streak.pair.length === 0) {
+      // First half of the pair. It counts into the ongoing streak.
+      b.streak.pair = [mult];
+      b.streak.count += 1;
+      b.streak.lastEvent = `First of pair: ${kindOf(mult)} ${mult.toFixed(2)}x - waiting for partner (GG / GM / MG; MM resets)`;
+      return;
+    }
+
+    const first = b.streak.pair[0];
+    if (isMoon(first) && isMoon(mult)) {
+      resetPattern(`MOON+MOON (${first.toFixed(2)}x + ${mult.toFixed(2)}x) - no arm, reset and hunt ${MIN_REDS}+ reds`);
+      logEvent('moon_moon_reset', { pair: [first, mult] });
+      console.log(`[Crash Bot] MOON + MOON - no arm. Resetting to zero.`);
+      return;
+    }
+
+    // G+G, G+M or M+G all qualify.
+    armTrigger(first, mult);
   }
 
   // Emergency Abort: click Cancel on a queued order, zero the stake.
@@ -292,8 +317,8 @@
       const amountInput = inputs[0];
       const cashoutInput = inputs[1];
 
-      if (cashoutInput.value !== '1.02') {
-        cashoutInput.value = '1.02';
+      if (cashoutInput.value !== '1.05') {
+        cashoutInput.value = '1.05';
         cashoutInput.dispatchEvent(new Event('input', { bubbles: true }));
         cashoutInput.dispatchEvent(new Event('change', { bubbles: true }));
       }
@@ -315,7 +340,7 @@
     }
   }
 
-  // Execute the queued commit order on the round after the green/moon.
+  // Execute the queued commit order on the round after the qualifying pair.
   function executeOrder() {
     const b = window.__CRASH_BOT__;
     const s = b.lagSentinel;
@@ -338,7 +363,7 @@
 
     if (actionBtn && !actionBtn.disabled) {
       b.lastStake = b.liveBalance;
-      console.log(`[Crash Bot] COMMITTING ALL-IN @ 1.02x. Reason: ${b.lastTriggerReason}`);
+      console.log(`[Crash Bot] COMMITTING ALL-IN @ 1.05x. Reason: ${b.lastTriggerReason}`);
       actionBtn.click();
       b.queuedOrderActive = true;
       b.queuedBetActive = true;
@@ -346,7 +371,7 @@
       b.readyToExecuteNextRound = false;
       b.readyToBetNextRound = false;
       logEvent('order_placed', {
-        cashout: 1.02,
+        cashout: 1.05,
         stake: b.lastStake,
         reason: b.lastTriggerReason,
         trigger: b.streak.trigger
@@ -359,15 +384,15 @@
 
   function settleOrder(mult) {
     const b = window.__CRASH_BOT__;
-    const won = mult >= 1.02;
+    const won = mult >= 1.05;
     const stake = b.lastStake || b.liveBalance;
-    const pnl = won ? stake * 0.02 : -stake;
+    const pnl = won ? stake * 0.05 : -stake;
     b.phase = 'settled';
     b.queuedOrderActive = false;
     b.queuedBetActive = false;
     b.lastStake = 0;
     logEvent('order_settled', { targetMult: mult, won, pnl });
-    console.log(`[Crash Bot] ORDER SETTLED at ${mult.toFixed(2)}x -> ${won ? 'WIN (+2%)' : 'LOSS'}. Resuming hunting from zero.`);
+    console.log(`[Crash Bot] ORDER SETTLED at ${mult.toFixed(2)}x -> ${won ? 'WIN (+5%)' : 'LOSS'}. Resuming hunting from zero.`);
     zeroAmountInput();
   }
 
@@ -379,7 +404,6 @@
 
     const newest = pills[0];
     const b = window.__CRASH_BOT__;
-
     const sig = pills.join('|');
 
     if (!b.initialized) {
@@ -409,7 +433,7 @@
         position: fixed;
         bottom: 12px;
         right: 12px;
-        width: 370px;
+        width: 380px;
         background: rgba(9, 13, 18, 0.97);
         border: 1px solid #2a3540;
         border-radius: 10px;
@@ -439,16 +463,17 @@
     } else if (b.queuedOrderActive || b.queuedBetActive) {
       badge = `<span style="background:#1f6feb; color:#fff; padding:2px 6px; border-radius:4px; font-weight:bold;">COMMIT QUEUED</span>`;
     } else if (b.streak.skipNextRound) {
-      badge = `<span style="background:#9e6a03; color:#fff; padding:2px 6px; border-radius:4px; font-weight:bold;">SUPER MOON >99x: COMMIT SKIPPED, RESET</span>`;
+      badge = `<span style="background:#9e6a03; color:#fff; padding:2px 6px; border-radius:4px; font-weight:bold;">SUPER MOON >99x: ABORTED, RESET</span>`;
     } else {
       badge = `<span style="color:#8b949e;">Hunting - ${b.streak.lastEvent}</span>`;
     }
 
     const streakColor = b.streak.count >= MIN_REDS ? '#3fb950' : '#8b949e';
-    const streakLine = `<span style="color:${streakColor}; font-weight:bold;">${b.streak.count} consecutive RED${b.streak.count === 1 ? '' : 'S'}</span> (need ${MIN_REDS}+)`;
-    const redList = b.streak.reds.length
-      ? b.streak.reds.map(m => m.toFixed(2)).join(' ')
-      : '-';
+    const streakLine = `<span style="color:${streakColor}; font-weight:bold;">${b.streak.count} streak rounds</span> (need ${MIN_REDS}+ reds)`;
+    const redList = b.streak.reds.length ? b.streak.reds.map(m => m.toFixed(2)).join(' ') : '-';
+    const pairLine = b.streak.pair.length
+      ? `<b style="color:#e3b341;">${kindOf(b.streak.pair[0])} ${b.streak.pair[0].toFixed(2)}x</b> (awaiting partner: GG / GM / MG; MM resets)`
+      : '<span style="color:#8b949e;">none</span>';
     const last3Line = last3.length
       ? last3.map(m => `<span style="color:${isRed(m) ? '#f85149' : (isMoon(m) ? '#e3b341' : '#3fb950')}">${m.toFixed(2)}×</span>`).join('  ')
       : '<span style="color:#8b949e;">n/a</span>';
@@ -457,7 +482,7 @@
 
     panel.innerHTML = `
       <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px; border-bottom:1px solid #2a3540; padding-bottom:6px;">
-        <div style="font-weight:bold; font-size:12px; color:#58a6ff;">4+ RED -> GREEN/MOON PROTOCOL (1.02×)</div>
+        <div style="font-weight:bold; font-size:12px; color:#58a6ff;">4+ RED -> GREEN/MOON PAIR (1.05×)</div>
         <div style="color:#7ee787; font-weight:bold;">CONTINUOUS</div>
       </div>
 
@@ -465,14 +490,15 @@
         <div style="color:#8b949e; font-size:10px;">CAPITAL & PRE-STAGE (ALL-IN)</div>
         <div style="display:flex; justify-content:space-between; margin-top:2px;">
           <span>NGN <b>${b.liveBalance.toFixed(2)}</b> (100%)</span>
-          <span style="color:#58a6ff; font-weight:bold;">Auto Cash: 1.02×</span>
+          <span style="color:#58a6ff; font-weight:bold;">Auto Cash: 1.05×</span>
         </div>
       </div>
 
       <div style="margin-bottom:8px; background:#161b22; padding:6px 8px; border-radius:6px;">
-        <div style="color:#8b949e; font-size:10px; margin-bottom:4px;">STREAK TRACKER</div>
+        <div style="color:#8b949e; font-size:10px; margin-bottom:4px;">STREAK / PAIR TRACKER</div>
         <div style="font-size:11px;">${streakLine}</div>
         <div style="color:#8b949e; font-size:9px; margin-top:3px;">REDs: ${redList}</div>
+        <div style="font-size:10px; margin-top:3px;">Pair: ${pairLine}</div>
         <div style="font-size:11px; margin-top:4px;">Recent: ${last3Line}</div>
         <div style="margin-top:5px; font-size:10px;">${badge}</div>
       </div>
@@ -512,5 +538,5 @@
     }
   }, 100);
 
-  return "4+ RED -> GREEN/MOON Protocol & Lag Sentinel Active!";
+  return "4+ RED -> GREEN/MOON PAIR Protocol @ 1.05x & Lag Sentinel Active!";
 })();

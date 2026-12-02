@@ -5,21 +5,16 @@
 
 ## 1. Strict Immutability Rule
 Every AI agent operating in this repository is strictly barred from modifying, rewriting, loosening, or altering:
-1. The **`1.05×`** Auto Cash Out multiplier.
+1. The **`1.02×`** Auto Cash Out multiplier.
 2. The **100% All-In** capital allocation rule.
 3. The **Continuous Active Hunting** cadence (no hourly throttle; scans and executes 24/7).
-4. The **4+ Red ➔ Green/Moon Pair Trigger Pattern**:
-   - Track **consecutive Red rounds** (`1.00× – 1.99×`). Rounds before the streak do not matter. Arming cannot begin before **4** consecutive reds.
-   - After the 4+ red streak, arming requires **two consecutive non-red rounds** in this exact set:
-     - **Green ➔ Green** — arm
-     - **Green ➔ Moon** — arm
-     - **Moon ➔ Green** — arm
-     - **Moon ➔ Moon** — **do not arm**; reset and hunt for a fresh 4+ red streak
-   - A lone non-red that has no qualifying partner does **not** reset the streak: it is counted into the ongoing streak and tracking continues until a qualifying pair appears.
-   - Commit on the round **immediately after** the qualifying pair's second round.
-   - A **Moon above `99.00×`** aborts and resets wherever it appears — alone, or as either half of a pair — and the following would-be commit round is skipped entirely.
+4. The **1.20× – 1.29× Red Range Trigger Pattern** (replaces the former 4+ Red ➔ Green/Moon pair pattern):
+   - Any settled round in the inclusive range **`1.20×` through `1.29×`** arms the bot. `1.30×` and above do **not** trigger.
+   - No streak, no pair, and no surrounding rounds are required. Every occurrence of the range arms independently.
+   - Commit on the round **immediately after** that triggering round settles.
+   - A **Moon above `99.00×`** aborts and resets wherever it appears, and the following would-be commit round is skipped entirely.
    - Startup / reload: tracking **always begins from zero**; pre-existing pills are ignored.
-   - Missing or unreadable round data between the trigger and the commit round: **skip and wait for a fresh pattern**.
+   - Missing or unreadable round data between the trigger and the commit round: **skip and wait for a fresh trigger**.
 5. The **Pre-Flight Lag & Motion Sentinel**:
    - Tracks live animation frame rate via `requestAnimationFrame`.
    - Any frame gap $\Delta t > 200\text{ms}$ halts order placement until 3 seconds of clean flight elapse.
@@ -39,4 +34,4 @@ If the server or system restarted:
 1. Check tab with `preview_status`.
 2. Open BC.Game Crash tab: `https://bc.game/game/crash`.
 3. Evaluate `crash-agent/src/in-page-engine.js` into active tab.
-4. Confirm `#__crash_bot_panel` (alias `window._crash_bot_panel`) mounts and reports `4+ RED -> GREEN/MOON PAIR (1.05×)` and `CONTINUOUS`.
+4. Confirm `#__crash_bot_panel` (alias `window._crash_bot_panel`) mounts and reports `1.20x-1.29x RED TRIGGER (1.02×)` and `CONTINUOUS`.

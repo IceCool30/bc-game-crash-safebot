@@ -5,7 +5,7 @@
 
 ## 1. Strict Immutability Rule
 Every AI agent operating in this repository is strictly barred from modifying, rewriting, loosening, or altering:
-1. The **`1.02×`** Auto Cash Out multiplier.
+1. The **`1.05×`** Auto Cash Out multiplier.
 2. The **100% All-In** capital allocation rule.
 3. The **Continuous Active Hunting** cadence (no hourly throttle; scans and executes 24/7).
 4. The **1.20× – 1.29× Red Range Trigger Pattern** (replaces the former 4+ Red ➔ Green/Moon pair pattern):
@@ -34,4 +34,4 @@ If the server or system restarted:
 1. Check tab with `preview_status`.
 2. Open BC.Game Crash tab: `https://bc.game/game/crash`.
 3. Evaluate `crash-agent/src/in-page-engine.js` into active tab.
-4. Confirm `#__crash_bot_panel` (alias `window._crash_bot_panel`) mounts and reports `1.20x-1.29x RED TRIGGER (1.02×)` and `CONTINUOUS`.
+4. Confirm `#__crash_bot_panel` (alias `window._crash_bot_panel`) mounts and reports `1.20x-1.29x RED TRIGGER (1.05×)` and `CONTINUOUS`.

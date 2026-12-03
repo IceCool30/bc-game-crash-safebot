@@ -1,6 +1,6 @@
 # BC.Game Crash SafeBot (4+ Red ➔ Green/Moon Protocol)
 
-An autonomous, client-side browser automation engine for BC.Game Crash executing an ultra-conservative **`1.02×`** compounding protocol, real-time animation-frame lag detection, and emergency fail-safe aborts.
+An autonomous, client-side browser automation engine for BC.Game Crash executing an ultra-conservative **`1.05×`** compounding protocol, real-time animation-frame lag detection, and emergency fail-safe aborts.
 
 > [!NOTE]
 > **No Developer Tools or Coding Experience Needed.**
@@ -10,7 +10,7 @@ An autonomous, client-side browser automation engine for BC.Game Crash executing
 
 ## 📖 How It Works
 
-* **The Cashout Target**: Hardcoded to **`1.02×`** Auto Cash Out (~97.06% baseline statistical win probability).
+* **The Cashout Target**: Hardcoded to **`1.05×`** Auto Cash Out (~94.29% baseline statistical win probability).
 * **The Trigger Pattern**:
   * Any settled round in the inclusive range **`1.20× – 1.29×`** arms the bot. `1.30×` and above do not trigger.
   * No streak, pair, or surrounding rounds are required — every occurrence arms independently.
@@ -57,7 +57,7 @@ This is the fastest way to run the bot without installing anything.
    * Look at the bottom-right corner of your browser screen.
    * You will see a dark floating HUD card titled:
      ```text
-     1.20x-1.29x RED TRIGGER (1.02×)       CONTINUOUS
+     1.20x-1.29x RED TRIGGER (1.05×)       CONTINUOUS
      ```
    * As long as this HUD is visible, the bot is actively scanning rounds.
 7. **How to Stop the Bot**:
@@ -77,10 +77,10 @@ If you do not want to open the console and paste code every time, you can have i
    * Replace whatever template text appears with the following header:
      ```javascript
      // ==UserScript==
-     // @name         BC.Game Crash SafeBot (4+ Red -> Green/Moon 1.02x)
+     // @name         BC.Game Crash SafeBot (4+ Red -> Green/Moon 1.05x)
      // @namespace    https://bc.game/
      // @version      1.0
-     // @description  Autonomous 4+ Red -> Green/Moon 1.02x SafeBot for BC.Game Crash
+     // @description  Autonomous 4+ Red -> Green/Moon 1.05x SafeBot for BC.Game Crash
      // @match        https://bc.game/game/crash*
      // @grant        none
      // ==/UserScript==
@@ -99,7 +99,7 @@ When the bot is running, the on-screen dashboard provides live feedback:
 
 | HUD Section | What It Displays | What It Means |
 | :--- | :--- | :--- |
-| **Header** | `1.20x-1.29x RED TRIGGER (1.02×)` | The active strategy and cashout target. |
+| **Header** | `1.20x-1.29x RED TRIGGER (1.05×)` | The active strategy and cashout target. |
 | **Capital & Pre-stage** | Current detected balance (`100%`) | The amount staged into the capital input. |
 | **Trigger Watch** | `Armed on: [value]` + recent multipliers | Highlights any round in `1.20×–1.29×` and arms the next-round commit. |
 | **Lag Sentinel** | `🟢 Smooth (60 FPS)` | Connection and graphics are smooth and safe for execution. |

@@ -19,7 +19,7 @@ The engine executes the **1.20× – 1.29× Red Range Trigger Protocol**:
 * **Execution Point**: The stake is committed on the round **immediately following** the triggering round.
 * **Super-Moon Abort**: A Moon **above $99.00\times$** aborts and resets wherever it appears, and the would-be commit round is **skipped**.
 * **Zero-Based Startup**: Tracking always begins from zero; pre-existing history pills are never counted.
-* **Continuous Active Hunting**: Uncapped hourly limits allow the bot to actively hunt 24/7 whenever the trigger pattern presents itself.
+* **Hourly WAT Cadence**: One commit per hour, aligned to `HH:00:00` West African Time (UTC+1). The bot hunts at the start of the hour, commits on the `1.20×–1.29×` trigger, then stays idle until the next hour. Uncommitted bets carry forward (1 missed → 2 due, 2 missed → 3 due, no cap), including partial fulfilment.
 * **Pre-Flight Lag & Motion Sentinel**: Uses real-time `requestAnimationFrame` delta tracking to hold execution whenever the Crash curve/countdown stutters.
 * **Emergency Abort**: Automatically clicks "Cancel" on a queued order if lag strikes or pattern invalidates before the round starts.
 
@@ -31,7 +31,7 @@ The engine executes the **1.20× – 1.29× Red Range Trigger Protocol**:
 | :--- | :--- | :--- |
 | **Auto Cash Out** | **`1.05×`** | Hardcoded. Never increased for "extra profit" or reduced below 1.05x. |
 | **Stake Allocation** | **100% All-In Compounding (Just-In-Time)** | Amount input is strictly zeroed (`0`) during hunting, populated with 100% balance when the range trigger arms, and wiped back to `0` immediately upon settlement. |
-| **Cadence Limit** | **Continuous Active Hunting** | No hourly restriction. Hunts 24/7 across all market cycles. |
+| **Cadence Limit** | **Hourly WAT, 1 commit/hour** | Hunts from `HH:00:00` WAT, commits on trigger, then idle. Missed/partial commits carry forward without cap; once due count is met, further triggers are ignored. |
 | **Pattern Trigger** | **Red in `1.20× – 1.29×`** | Any settled round in the inclusive range arms the bot. $1.30\times$ and above do not trigger. No streak, pair, or surrounding rounds required. |
 | **Super-Moon Abort** | **Moon $> 99.00\times$** | Aborts and resets wherever it appears; the would-be commit round is skipped. |
 | **Execution Point** | **Immediate Next Round** | Order executed for the round immediately following the triggering round. |
@@ -64,11 +64,14 @@ bc-game-crash-safebot/
 
 ```mermaid
 flowchart TD
-    Hunt["🔍 Phase: HUNTING (Active 24/7)<br/>Starts from 0 on boot"] --> Check{"New settled round"}
+    Hour["⏰ HH:00:00 WAT<br/>due = 1 + carried"] --> Hunt["🔍 Phase: HUNTING<br/>reset signal from zero"]
+    Hunt --> Check{"New settled round"}
     
     Check -- "Red 1.20x-1.29x" --> LagCheck{"Lag Sentinel Check<br/>Smooth Frame Rate for 3s?"}
     Check -- "Any other value" --> Hunt
     Check -- "Moon > 99.00x" --> SuperSkip["ABORT: SKIP would-be commit<br/>Reset to 0"] --> Hunt
+    Check -- "Due commits already placed" --> Idle["💤 IDLE until next HH:00:00 WAT"]
+    Idle --> Hour
     
     LagCheck -- "Lag Spike / Stutter (dt > 200ms)" --> LagHold["⚠️ HOLD (LAG DETECTED)<br/>Stake = 0, Waiting for Smooth Flight"]
     LagHold --> LagCheck
@@ -99,4 +102,4 @@ flowchart TD
 * **Disaster Recovery**:
   1. Open BC.Game Crash tab: `https://bc.game/game/crash`.
   2. Inject `crash-agent/src/in-page-engine.js` via `preview_evaluate`.
-  3. Confirm `#__crash_bot_panel` mounts and displays `1.20x-1.29x RED TRIGGER (1.05×)` and `CONTINUOUS`.
+  3. Confirm `#__crash_bot_panel` mounts and displays `1.20x-1.29x RED TRIGGER (1.05×)` and `HOURLY WAT`.

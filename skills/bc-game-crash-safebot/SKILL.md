@@ -43,10 +43,10 @@ description: Autonomous BC.Game Crash engine executing the continuous 1.20x-1.29
 > * Call `preview_evaluate` with expression `document.getElementById('__crash_bot_panel')?.innerText` to verify that the floating HUD card mounted.
 > * Verify that the HUD confirms:
 >   * `1.20x-1.29x RED TRIGGER (1.05×)`
->   * `CONTINUOUS`
+>   * `HOURLY WAT`
 >   * `Phase: HUNTING`
 >   * Smooth frame rate (`🟢 Smooth`)
-> * Deliver a concise confirmation message to the user that the workspace is verified, the engine is live in the browser DOM, actively hunting 24/7, and consuming zero API tokens.
+> * Deliver a concise confirmation message to the user that the workspace is verified, the engine is live in the browser DOM, actively hunting within the current WAT hour, and consuming zero API tokens.
 
 ---
 
@@ -60,7 +60,7 @@ The engine executes an aggressive compounding model anchored by high mathematica
    * Commit on the round **immediately after** the triggering round.
    * A **Moon above `99.00×`** aborts and resets wherever it appears; the would-be commit round is skipped.
    * Tracking always starts from zero; unreadable rounds abort the pattern.
-3. **Continuous Active Hunting**: No hourly limits. Hunts 24/7 across all market hours.
+3. **Hourly WAT Cadence**: One commit per hour at `HH:00:00` WAT. Hunt on the `1.20×–1.29×` trigger, commit, then idle until the next hour. Missed or partially fulfilled commits carry forward without cap (1 missed → 2 due, 2 missed → 3 due).
 4. **Pre-Flight Lag & Motion Sentinel**:
    * Measures `requestAnimationFrame` frame deltas in real time.
    * If frame jitter exceeds $200\text{ms}$ or the animation stutters, holding mode is engaged.
@@ -77,7 +77,7 @@ The engine executes an aggressive compounding model anchored by high mathematica
 | :--- | :--- | :--- |
 | **Auto Cash Out** | **`1.05×`** | Hardcoded into the execution panel. |
 | **Stake Allocation** | **100% All-In** | Available balance extracted from `.rr-mask` and pre-staged continuously. |
-| **Cadence** | **Continuous Hunting** | Uncapped 24/7 scanning. |
+| **Cadence** | **Hourly WAT, 1 commit/hour** | Hunts from `HH:00:00`, idles once due commits are placed; unfulfilled commits carry forward. |
 | **Pattern Setup** | **Red in `1.20× – 1.29×`** | Any settled round in the inclusive range arms the next-round commit. No streak or pair required. |
 | **Super-Moon Abort** | **Moon > `99.00×`** | Aborts and resets anywhere; would-be commit skipped. |
 | **Execution Point** | **Immediate Next Round** | Clicks `Next Round` / primary action button right after a `1.20×–1.29×` round settles. |
@@ -90,7 +90,10 @@ The engine executes an aggressive compounding model anchored by high mathematica
 
 ```mermaid
 flowchart TD
-    Hunt["🔍 Phase: HUNTING (Active 24/7)<br/>Starts from 0"] --> Check{"New settled round"}
+    Hour["⏰ HH:00:00 WAT<br/>due = 1 + carried"] --> Hunt["🔍 Phase: HUNTING<br/>starts from 0"]
+    Hunt --> Check{"New settled round"}
+    Check -- "Due commits placed" --> Idle["💤 IDLE until next hour"]
+    Idle --> Hour
     
     Check -- "Red 1.20x-1.29x" --> LagCheck{"Lag Sentinel Check<br/>Smooth Frame Rate for 3s?"}
     Check -- "Any other value" --> Hunt
@@ -125,7 +128,7 @@ If the system or browser restarted:
 2. Evaluate `crash-agent/src/in-page-engine.js` into the tab via `preview_evaluate`.
 3. Verify that the HUD mounts on the lower right showing:
    * `1.20x-1.29x RED TRIGGER (1.05×)`
-   * `CONTINUOUS`
+   * `HOURLY WAT`
    * `🟢 Smooth (60 FPS)`
    * `Phase: HUNTING`
 
@@ -146,7 +149,7 @@ If setting up in a fresh workspace without internet access to clone the GitHub r
 Every AI agent operating in this repository is strictly barred from modifying, rewriting, loosening, or altering:
 1. The **`1.05×`** Auto Cash Out multiplier.
 2. The **100% All-In** capital allocation rule.
-3. The **Continuous Active Hunting** cadence (no hourly throttle; scans and executes 24/7).
+3. The **Hourly WAT Cadence**: 1 commit per hour at `HH:00:00` WAT. Hunt, commit on the `1.20×–1.29×` trigger, then idle. Missed or partial commits carry forward without cap (1 missed → 2 due, 2 missed → 3 due).
 4. The **1.20× – 1.29× Red Range Trigger Pattern**:
    - Any settled round in the inclusive range `1.20× – 1.29×` arms the bot. `1.30×` and above do not trigger.
    - No streak, pair, or surrounding rounds are required — every occurrence arms independently.
@@ -172,7 +175,7 @@ If the server or system restarted:
 1. Check tab with `preview_status`.
 2. Open BC.Game Crash tab: `https://bc.game/game/crash`.
 3. Evaluate `crash-agent/src/in-page-engine.js` into active tab.
-4. Confirm `#__crash_bot_panel` mounts and reports `1.20x-1.29x RED TRIGGER (1.05×)` and `CONTINUOUS`.
+4. Confirm `#__crash_bot_panel` mounts and reports `1.20x-1.29x RED TRIGGER (1.05×)` and `HOURLY WAT`.
 ```
 
 ### File 2: `PROJECT_CORE.md`

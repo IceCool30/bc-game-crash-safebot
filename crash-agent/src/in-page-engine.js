@@ -10,7 +10,10 @@
 // 2. Execution Parameters:
 //    - Auto Cash Out: Hardcoded 1.05x
 //    - Stake: 100% All-In available balance (Just-In-Time allocation)
-// 3. Cadence: Continuous Active Hunting (no hourly limit, 24/7)
+// 3. Cadence: Hourly - 1 commit per hour, aligned to HH:00:00 West African Time.
+//    - Missed commits carry forward: 1 missed -> 2 due next hour, 2 missed -> 3
+//      due, etc. Unfulfilled commits carry again if partially completed.
+//    - Once the hour's due count is met, the bot goes idle until the next hour.
 // 4. Pre-Flight Lag & Motion Sentinel:
 //    - Real-time animation frame tracking via requestAnimationFrame
 //    - Detects visual jitter / dropped frames / canvas freeze (dt > 200ms)
@@ -38,9 +41,18 @@
   const TRIGGER_MAX = 1.30; // exclusive: only 1.20 - 1.29 qualifies
   const SUPER_MOON_ABOVE = 99.00;
   const MISSING_DATA_MS = 90000;
+  const HOUR_MS = 3600e3;
+  const WAT_OFFSET = 3600e3;
 
   const isSuperMoon = (m) => m > SUPER_MOON_ABOVE;
   const inTriggerRange = (m) => m >= TRIGGER_MIN && m < TRIGGER_MAX;
+  const pad = (n) => String(n).padStart(2, '0');
+  const fmtWAT = (ms) => {
+    const d = new Date(ms + WAT_OFFSET);
+    return `${pad(d.getUTCHours())}:${pad(d.getUTCMinutes())}:${pad(d.getUTCSeconds())}`;
+  };
+  const now0 = Date.now();
+  const hourStart = Math.floor(now0 / HOUR_MS) * HOUR_MS;
 
   window.__CRASH_BOT__ = {
     active: true,
@@ -60,6 +72,15 @@
       trigger: null,
       skipNextRound: false,
       lastEvent: 'Hunting - waiting for a red round in 1.20x - 1.29x'
+    },
+
+    // Hourly cadence state (WAT, top of hour)
+    hour: {
+      start: hourStart,
+      index: Math.floor(hourStart / HOUR_MS),
+      due: 1,
+      committed: 0,
+      phase: 'hunting' // 'hunting' | 'idle'
     },
 
     patternMatched: false,
@@ -143,6 +164,38 @@
     if (reason) b.signal.lastEvent = reason;
   }
 
+  // Roll into the next WAT hour. Uncommitted bets carry forward; each fully
+  // missed hour adds one to the next hour's due count (no cap).
+  function rollHour(now) {
+    const b = window.__CRASH_BOT__;
+    const outstanding = Math.max(0, b.hour.due - b.hour.committed);
+
+    if (b.queuedOrderActive || b.queuedBetActive) {
+      cancelQueuedOrder('Hour boundary reached with an unresolved queued order');
+    }
+
+    const closedHour = b.hour.start;
+    const closedDue = b.hour.due;
+    const closedCommitted = b.hour.committed;
+
+    b.hour.start += HOUR_MS;
+    b.hour.index += 1;
+    b.hour.due = 1 + outstanding;
+    b.hour.committed = 0;
+    b.hour.phase = 'hunting';
+
+    resetSignal(`New hour ${fmtWAT(b.hour.start)} WAT - ${b.hour.due} commit(s) due`);
+    logEvent('hour_rollover', {
+      closedHour: fmtWAT(closedHour),
+      closedDue,
+      closedCommitted,
+      carried: outstanding,
+      newDue: b.hour.due,
+      newHour: fmtWAT(b.hour.start)
+    });
+    console.log(`[Crash Bot] HOUR ${fmtWAT(b.hour.start)} WAT - ${b.hour.due} commit(s) due (${outstanding} carried).`);
+  }
+
   function armTrigger(mult) {
     const b = window.__CRASH_BOT__;
     b.patternMatched = true;
@@ -171,7 +224,15 @@
     // This new pill is the settlement of the committed round.
     if (b.queuedOrderActive || b.queuedBetActive) {
       settleOrder(mult);
-      resetSignal(`Settled at ${mult.toFixed(2)}x - hunting for the next 1.20x-1.29x red`);
+      resetSignal(b.hour.phase === 'idle'
+        ? `Settled at ${mult.toFixed(2)}x - ${b.hour.committed}/${b.hour.due} commits done, idle until ${fmtWAT(b.hour.start + HOUR_MS)} WAT`
+        : `Settled at ${mult.toFixed(2)}x - ${b.hour.committed}/${b.hour.due} commits done, still hunting this hour`);
+      return;
+    }
+
+    // Once this hour's due commits are complete, ignore all further rounds.
+    if (b.hour.phase === 'idle') {
+      b.signal.lastEvent = `Idle - ${b.hour.committed}/${b.hour.due} commits done, next hour ${fmtWAT(b.hour.start + HOUR_MS)} WAT`;
       return;
     }
 
@@ -295,6 +356,11 @@
       return false;
     }
 
+    if (b.hour.phase === 'idle') {
+      console.warn('[Crash Bot] Order held: this hour is complete.');
+      return false;
+    }
+
     const actionBtn = Array.from(document.querySelectorAll('button, div.button, [role="button"]')).find(el => {
       const t = (el.innerText || '').trim();
       return (t.startsWith(String.fromCharCode(66, 101, 116)) || t.includes('Next Round')) && !t.toLowerCase().includes('cancel');
@@ -309,12 +375,21 @@
       b.phase = 'queued';
       b.readyToExecuteNextRound = false;
       b.readyToBetNextRound = false;
+      b.hour.committed += 1;
+      if (b.hour.committed >= b.hour.due) {
+        b.hour.phase = 'idle';
+        b.hour.lastEvent = `${b.hour.committed}/${b.hour.due} commits done - idle until ${fmtWAT(b.hour.start + HOUR_MS)} WAT`;
+      }
       logEvent('order_placed', {
         cashout: 1.05,
         stake: b.lastStake,
         reason: b.lastTriggerReason,
-        trigger: b.signal.trigger
+        trigger: b.signal.trigger,
+        hour: fmtWAT(b.hour.start),
+        due: b.hour.due,
+        committed: b.hour.committed
       });
+      console.log(`[Crash Bot] HOUR ${fmtWAT(b.hour.start)} WAT: ${b.hour.committed}/${b.hour.due} commits placed.`);
       return true;
     }
     return false;
@@ -416,7 +491,15 @@
     panel.innerHTML = `
       <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px; border-bottom:1px solid #2a3540; padding-bottom:6px;">
         <div style="font-weight:bold; font-size:12px; color:#58a6ff;">1.20x-1.29x RED TRIGGER (1.05×)</div>
-        <div style="color:#7ee787; font-weight:bold;">CONTINUOUS</div>
+        <div style="color:#7ee787; font-weight:bold;">HOURLY WAT</div>
+      </div>
+
+      <div style="margin-bottom:8px; background:#161b22; padding:6px 8px; border-radius:6px;">
+        <div style="color:#8b949e; font-size:10px;">HOURLY CADENCE (WAT)</div>
+        <div style="display:flex; justify-content:space-between; margin-top:2px; font-size:11px;">
+          <span>Hour <b>${fmtWAT(b.hour.start)}</b> - <b style="color:${b.hour.phase === 'hunting' ? '#3fb950' : '#8b949e'};">${b.hour.phase.toUpperCase()}</b></span>
+          <span>Due <b>${b.hour.due}</b> / placed <b>${b.hour.committed}</b></span>
+        </div>
       </div>
 
       <div style="margin-bottom:8px; background:#161b22; padding:6px 8px; border-radius:6px;">
@@ -450,6 +533,11 @@
   // Master Loop (100ms for high responsiveness)
   window.__crash_bot_interval = setInterval(() => {
     const b = window.__CRASH_BOT__;
+    const now = Date.now();
+
+    // Hour boundaries in WAT. Catch up across any hours the tab was closed.
+    let guard = 0;
+    while (now >= b.hour.start + HOUR_MS && guard++ < 1000) rollHour(now);
 
     if ((b.readyToExecuteNextRound || b.queuedOrderActive || b.queuedBetActive) &&
         b.signal.armedAt && Date.now() - b.signal.armedAt > MISSING_DATA_MS) {
@@ -468,5 +556,5 @@
     }
   }, 100);
 
-  return "1.20x-1.29x RED Trigger Protocol @ 1.05x & Lag Sentinel Active!";
+  return "Hourly (WAT) 1.20x-1.29x RED Trigger Protocol @ 1.05x & Lag Sentinel Active!";
 })();

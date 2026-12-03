@@ -18,7 +18,7 @@ An autonomous, client-side browser automation engine for BC.Game Crash executing
   * A **Moon above `99.00×`** aborts and resets wherever it appears — the would-be commit is skipped.
   * On startup, tracking **always begins from zero** — existing history is ignored.
 * **Capital Compounding**: 100% All-In of the liquid active balance detected on screen.
-* **Continuous Hunting**: Scans rounds 24/7 continuously (no hourly quota limit).
+* **Hourly Cadence (WAT)**: One commit per hour. Hunts from `HH:00:00`, commits on the `1.20×–1.29×` trigger, then idles until the next hour. Missed commits carry forward — 1 missed hour means 2 due next hour, 2 missed means 3, with no cap; partial fulfilment carries too. Once the hour's due count is met, further triggers are ignored.
 * **Pre-Flight Lag & Motion Sentinel**:
   * Continuously measures browser frame rates via `requestAnimationFrame`.
   * If a frame drop or animation stutter exceeds `200ms`, execution is immediately locked until the game runs smoothly for at least 3 seconds.
@@ -57,7 +57,7 @@ This is the fastest way to run the bot without installing anything.
    * Look at the bottom-right corner of your browser screen.
    * You will see a dark floating HUD card titled:
      ```text
-     1.20x-1.29x RED TRIGGER (1.05×)       CONTINUOUS
+     1.20x-1.29x RED TRIGGER (1.05×)       HOURLY WAT
      ```
    * As long as this HUD is visible, the bot is actively scanning rounds.
 7. **How to Stop the Bot**:

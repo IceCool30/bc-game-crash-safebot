@@ -14,7 +14,7 @@ The BC.Game Crash SafeBot is an autonomous, zero-token in-browser engine designe
 2. **Timing & Stagnation Traps**: Staking during unverified market phases without clear momentum signals.
 
 The engine executes the **1.20× – 1.29× Red Range Trigger Protocol**:
-* **The Mathematical Edge**: At **`1.05×`**, the baseline mathematical win probability of any individual round is **`94.29%`** ($99 / 105$).
+* **The Mathematical Edge**: At **`1.02×`**, the baseline mathematical win probability of any individual round is **`97.06%`** ($99 / 102$).
 * **The Range Signal**: Any settled round in the inclusive range **$1.20\times - 1.29\times$** arms the bot. No streak, pair, or surrounding rounds are required; every occurrence arms independently.
 * **Execution Point**: The stake is committed on the round **immediately following** the triggering round.
 * **Super-Moon Abort**: A Moon **above $99.00\times$** aborts and resets wherever it appears, and the would-be commit round is **skipped**.
@@ -29,7 +29,7 @@ The engine executes the **1.20× – 1.29× Red Range Trigger Protocol**:
 
 | Rule | Specification | Guardrail Enforcement |
 | :--- | :--- | :--- |
-| **Auto Cash Out** | **`1.05×`** | Hardcoded. Never increased for "extra profit" or reduced below 1.05x. |
+| **Auto Cash Out** | **`1.02×`** | Hardcoded. Never increased for "extra profit" or reduced below 1.02x. |
 | **Stake Allocation** | **100% All-In Compounding (Just-In-Time)** | Amount input is strictly zeroed (`0`) during hunting, populated with 100% balance when the range trigger arms, and wiped back to `0` immediately upon settlement. |
 | **Cadence Limit** | **Hourly WAT, 1 commit/hour** | Hunts from `HH:00:00` WAT, commits on trigger, then idle. Missed/partial commits carry forward without cap; once due count is met, further triggers are ignored. |
 | **Pattern Trigger** | **Red in `1.20× – 1.29×`** | Any settled round in the inclusive range arms the bot. $1.30\times$ and above do not trigger. No streak, pair, or surrounding rounds required. |
@@ -76,7 +76,7 @@ flowchart TD
     LagCheck -- "Lag Spike / Stutter (dt > 200ms)" --> LagHold["⚠️ HOLD (LAG DETECTED)<br/>Stake = 0, Waiting for Smooth Flight"]
     LagHold --> LagCheck
     
-    LagCheck -- "Smooth Flight (60 FPS)" --> QueueBet["🚀 QUEUE ORDER (Next Round)<br/>100% All-In @ 1.05x Auto Cash Out"]
+    LagCheck -- "Smooth Flight (60 FPS)" --> QueueBet["🚀 QUEUE ORDER (Next Round)<br/>100% All-In @ 1.02x Auto Cash Out"]
     
     QueueBet --> CountdownWindow{"Countdown Window (6.0s ➔ 0.0s)"}
     
@@ -85,10 +85,10 @@ flowchart TD
     CountdownWindow -- "No settlement within 90s" --> Abort
     Abort --> Hunt
     
-    CountdownWindow -- "Round Launches Cleanly" --> Flight["🛸 Round In Flight<br/>Waiting for Auto Cash Out @ 1.05x"]
+    CountdownWindow -- "Round Launches Cleanly" --> Flight["🛸 Round In Flight<br/>Waiting for Auto Cash Out @ 1.02x"]
     
-    Flight -- "Multiplier >= 1.05x" --> Win["🏆 WIN (+5% Compounding)<br/>Balance Updated, Return to Hunting"]
-    Flight -- "Instant Bust < 1.05x" --> Loss["💥 LOSS<br/>Audit Logged, Return to Hunting"]
+    Flight -- "Multiplier >= 1.02x" --> Win["🏆 WIN (+2% Compounding)<br/>Balance Updated, Return to Hunting"]
+    Flight -- "Instant Bust < 1.02x" --> Loss["💥 LOSS<br/>Audit Logged, Return to Hunting"]
     
     Win --> Hunt
     Loss --> Hunt
@@ -102,4 +102,4 @@ flowchart TD
 * **Disaster Recovery**:
   1. Open BC.Game Crash tab: `https://bc.game/game/crash`.
   2. Inject `crash-agent/src/in-page-engine.js` via `preview_evaluate`.
-  3. Confirm `#__crash_bot_panel` mounts and displays `1.20x-1.29x RED TRIGGER (1.05×)` and `HOURLY WAT`.
+  3. Confirm `#__crash_bot_panel` mounts and displays `1.20x-1.29x RED TRIGGER (1.02×)` and `HOURLY WAT`.

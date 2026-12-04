@@ -1,14 +1,14 @@
 #!/usr/bin/env node
-// HOURLY BOT - protocol H1.05 with Browser Automation Wiring
+// HOURLY BOT - protocol H1.02 with Browser Automation Wiring
 //
 //   stake       : 100% of the paper balance (or configured UI stake)
-//   cash-out    : 1.05x
+//   cash-out    : 1.02x
 //   cadence     : 1 order per hour
 //   timezone    : West African Time (UTC+1), no DST
 //   cycle       : aligned to the top of the hour, exactly HH:00:00 WAT
 //   observe     : HH:00 -> HH:10, settled rounds only, no execution
 //   decide      : HH:10 -> HH:15. Decision is evaluated and logged.
-//                 When safe (decision === 'BET'), the bot sets the cashout (1.05x),
+//                 When safe (decision === 'BET'), the bot sets the cashout (1.02x),
 //                 optionally fills stake, and CLICKS THE BET BUTTON on the live page.
 //   document    : outcome, ledgers, next cycle
 //   idle        : dormant until the next hour mark
@@ -54,7 +54,7 @@ function stampWAT(ms) {
   return `${d.getUTCFullYear()}-${pad(d.getUTCMonth() + 1)}-${pad(d.getUTCDate())}T${fmtWAT(ms)}+01:00`;
 }
 
-const CASHOUT = Number(arg('cashout', 1.05));
+const CASHOUT = Number(arg('cashout', 1.02));
 const OBSERVE_MIN = Number(arg('observe', 0)); // 0 = zero observation lockout, active immediately from millisecond 0
 const DECIDE_MIN = Number(arg('decide', 60)); // Active throughout the entire hour until a bet is placed
 const OBS_MS = OBSERVE_MIN * 60e3;
@@ -278,7 +278,7 @@ async function decideAndPlace() {
         console.error(`[${fmtWAT(Date.now())}] ERROR    Failed to click action button: ${err.message}`);
       }
     } else if (DRY_RUN) {
-      console.log(`[${fmtWAT(Date.now())}] DRY-RUN  Simulated click on action button at 1.05x`);
+      console.log(`[${fmtWAT(Date.now())}] DRY-RUN  Simulated click on action button at 1.02x`);
       buttonClicked = true;
     }
 
@@ -530,7 +530,7 @@ function summary() {
 (async () => {
   console.log('');
   console.log('========================================================================');
-  console.log('  HOURLY BOT - PROTOCOL H1.05 (LIVE ORDER-BUTTON WIRED)');
+  console.log('  HOURLY BOT - PROTOCOL H1.02 (LIVE ORDER-BUTTON WIRED)');
   console.log('========================================================================');
   console.log(`  Timezone         West African Time (UTC+1)`);
   console.log(`  Cycle            Hourly, HH:00:00 WAT`);

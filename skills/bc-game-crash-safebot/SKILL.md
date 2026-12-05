@@ -1,13 +1,13 @@
 ---
 name: bc-game-crash-safebot
-description: Autonomous BC.Game Crash engine executing the continuous 1.20x-1.29x Red Range 1.02x trigger protocol with in-page animation frame lag detection, emergency queued order abort, and zero-token DOM operations. Automatically scaffolds the workspace (AGENTS.md, PROJECT_CORE.md, engine scripts), inspects the browser, injects the in-page engine, and confirms active hunting immediately upon skill invocation, even without any user prompt.
+description: Autonomous BC.Game Crash engine executing the continuous 1.20x-1.29x Red Range 1.05x trigger protocol with in-page animation frame lag detection, emergency queued order abort, and zero-token DOM operations. Automatically scaffolds the workspace (AGENTS.md, PROJECT_CORE.md, engine scripts), inspects the browser, injects the in-page engine, and confirms active hunting immediately upon skill invocation, even without any user prompt.
 ---
 
 # BC.Game Crash SafeBot: 1.20× – 1.29× Red Range Trigger Protocol
 
 > [!CAUTION]
 > **CRITICAL ARCHITECTURAL DIRECTIVE FOR ALL AGENTS**
-> Every AI agent operating in this project is strictly barred from modifying the `1.02×` cashout target, the 100% All-In stake allocation, the `1.20x-1.29x Red Range` trigger pattern, the lag motion sentinel, or the emergency queued order cancellation engine. Only the human user has authority to order alterations.
+> Every AI agent operating in this project is strictly barred from modifying the `1.05×` cashout target, the 100% All-In stake allocation, the `1.20x-1.29x Red Range` trigger pattern, the lag motion sentinel, or the emergency queued order cancellation engine. Only the human user has authority to order alterations.
 
 ---
 
@@ -42,7 +42,7 @@ description: Autonomous BC.Game Crash engine executing the continuous 1.20x-1.29
 > ### Step 3: Verify and Confirm Active Hunting
 > * Call `preview_evaluate` with expression `document.getElementById('__crash_bot_panel')?.innerText` to verify that the floating HUD card mounted.
 > * Verify that the HUD confirms:
->   * `1.20x-1.29x RED TRIGGER (1.02×)`
+>   * `1.20x-1.29x RED TRIGGER (1.05×)`
 >   * `HOURLY WAT`
 >   * `Phase: HUNTING`
 >   * Smooth frame rate (`🟢 Smooth`)
@@ -53,7 +53,7 @@ description: Autonomous BC.Game Crash engine executing the continuous 1.20x-1.29
 ## 1. Executive Summary
 
 The engine executes an aggressive compounding model anchored by high mathematical win rates and real-time network/motion protection:
-1. **The Target Multiplier**: **`1.02×`** Auto Cash Out (baseline win probability $\approx 94.29\\%$).
+1. **The Target Multiplier**: **`1.05×`** Auto Cash Out (baseline win probability $\approx 94.29\\%$).
 2. **The Trigger Pattern**:
    * Any settled round in the inclusive range **`1.20× – 1.29×`** arms the bot. `1.30×` and above do not trigger.
    * No streak, pair, or surrounding rounds are required — every occurrence arms independently.
@@ -75,7 +75,7 @@ The engine executes an aggressive compounding model anchored by high mathematica
 
 | Rule | Parameter | Implementation |
 | :--- | :--- | :--- |
-| **Auto Cash Out** | **`1.02×`** | Hardcoded into the execution panel. |
+| **Auto Cash Out** | **`1.05×`** | Hardcoded into the execution panel. |
 | **Stake Allocation** | **100% All-In** | Available balance extracted from `.rr-mask` and pre-staged continuously. |
 | **Cadence** | **Hourly WAT, 1 commit/hour** | Hunts from `HH:00:00`, idles once due commits are placed; unfulfilled commits carry forward. |
 | **Pattern Setup** | **Red in `1.20× – 1.29×`** | Any settled round in the inclusive range arms the next-round commit. No streak or pair required. |
@@ -102,7 +102,7 @@ flowchart TD
     LagCheck -- "Lag Spike / Stutter (dt > 200ms)" --> LagHold["⚠️ HOLD (LAG DETECTED)<br/>Stake = 0, Waiting for Smooth Flight"]
     LagHold --> LagCheck
     
-    LagCheck -- "Smooth Flight (60 FPS)" --> QueueBet["🚀 QUEUE ORDER (Next Round)<br/>100% All-In @ 1.02x Auto Cash Out"]
+    LagCheck -- "Smooth Flight (60 FPS)" --> QueueBet["🚀 QUEUE ORDER (Next Round)<br/>100% All-In @ 1.05x Auto Cash Out"]
     
     QueueBet --> CountdownWindow{"Countdown Window (6.0s ➔ 0.0s)"}
     
@@ -110,10 +110,10 @@ flowchart TD
     CountdownWindow -- "Pattern Invalidated" --> Abort
     Abort --> Hunt
     
-    CountdownWindow -- "Round Launches Cleanly" --> Flight["🛸 Round In Flight<br/>Waiting for Auto Cash Out @ 1.02x"]
+    CountdownWindow -- "Round Launches Cleanly" --> Flight["🛸 Round In Flight<br/>Waiting for Auto Cash Out @ 1.05x"]
     
-    Flight -- "Multiplier >= 1.02x" --> Win["🏆 WIN (+2% Compounding)<br/>Balance Updated, Return to Hunting"]
-    Flight -- "Instant Bust < 1.02x" --> Loss["💥 LOSS<br/>Audit Logged, Return to Hunting"]
+    Flight -- "Multiplier >= 1.05x" --> Win["🏆 WIN (+5% Compounding)<br/>Balance Updated, Return to Hunting"]
+    Flight -- "Instant Bust < 1.05x" --> Loss["💥 LOSS<br/>Audit Logged, Return to Hunting"]
     
     Win --> Hunt
     Loss --> Hunt
@@ -127,7 +127,7 @@ If the system or browser restarted:
 1. Open BC.Game Crash tab: `preview_open` with `url: "https://bc.game/game/crash"`, `profileId: "default"`.
 2. Evaluate `crash-agent/src/in-page-engine.js` into the tab via `preview_evaluate`.
 3. Verify that the HUD mounts on the lower right showing:
-   * `1.20x-1.29x RED TRIGGER (1.02×)`
+   * `1.20x-1.29x RED TRIGGER (1.05×)`
    * `HOURLY WAT`
    * `🟢 Smooth (60 FPS)`
    * `Phase: HUNTING`
@@ -147,7 +147,7 @@ If setting up in a fresh workspace without internet access to clone the GitHub r
 
 ## 1. Strict Immutability Rule
 Every AI agent operating in this repository is strictly barred from modifying, rewriting, loosening, or altering:
-1. The **`1.02×`** Auto Cash Out multiplier.
+1. The **`1.05×`** Auto Cash Out multiplier.
 2. The **100% All-In** capital allocation rule.
 3. The **Hourly WAT Cadence**: 1 commit per hour at `HH:00:00` WAT. Hunt, commit on the `1.20×–1.29×` trigger, then idle. Missed or partial commits carry forward without cap (1 missed → 2 due, 2 missed → 3 due).
 4. The **1.20× – 1.29× Red Range Trigger Pattern**:
@@ -175,7 +175,7 @@ If the server or system restarted:
 1. Check tab with `preview_status`.
 2. Open BC.Game Crash tab: `https://bc.game/game/crash`.
 3. Evaluate `crash-agent/src/in-page-engine.js` into active tab.
-4. Confirm `#__crash_bot_panel` mounts and reports `1.20x-1.29x RED TRIGGER (1.02×)` and `HOURLY WAT`.
+4. Confirm `#__crash_bot_panel` mounts and reports `1.20x-1.29x RED TRIGGER (1.05×)` and `HOURLY WAT`.
 ```
 
 ### File 2: `PROJECT_CORE.md`

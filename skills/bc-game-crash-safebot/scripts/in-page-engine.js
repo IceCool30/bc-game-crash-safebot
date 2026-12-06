@@ -1,14 +1,12 @@
-// BC.Game Crash Autonomous Engine: 24/7 1.30x-1.85x -> R2 (1.50x-10.00x) Protocol
+// BC.Game Crash Autonomous Engine: 24/7 1.30x-1.99x -> R2 (1.50x-1.99x) Protocol
 // Implements:
 // 1. Trigger Pattern (2-Round Sequence):
-//    - Round 1: Any settled Red round in the inclusive range 1.30x - 1.85x.
-//    - Round 2: Immediately following Round 1, must be > Round 1 AND within
-//      1.50x - 10.00x (inclusive).
-//    - If Round 2 fails > Round 1 but is itself in 1.30x - 1.85x, Round 2
+//    - Round 1: Any settled round in the inclusive range 1.30x - 1.99x.
+//    - Round 2: Immediately following Round 1, must be within 1.50x - 1.99x
+//      (inclusive), even if lower than Round 1.
+//    - If Round 2 fails 1.50x - 1.99x but is itself in 1.30x - 1.49x, Round 2
 //      immediately becomes the new Round 1. Otherwise tracking resets.
 //    - Commit on the round IMMEDIATELY AFTER Round 2 settles (Round 3).
-//    - A Moon above 99.00x aborts and resets, and the following would-be
-//      commit round is skipped entirely.
 //    - Startup: tracking ALWAYS begins from zero; pre-existing pills ignored.
 // 2. Execution Parameters:
 //    - Auto Cash Out: Hardcoded 1.05x
@@ -38,15 +36,13 @@
 
   const CASHOUT = 1.05;
   const ROUND1_MIN = 1.30;
-  const ROUND1_MAX = 1.85;
+  const ROUND1_MAX = 1.99;
   const ROUND2_MIN = 1.50;
-  const ROUND2_MAX = 10.00;
-  const SUPER_MOON_ABOVE = 99.00;
+  const ROUND2_MAX = 1.99;
   const MISSING_DATA_MS = 90000;
 
-  const isSuperMoon = (m) => m > SUPER_MOON_ABOVE;
   const inRound1Range = (m) => m >= ROUND1_MIN && m <= ROUND1_MAX;
-  const isRound2Qualified = (r1, r2) => r2 > r1 && r2 >= ROUND2_MIN && r2 <= ROUND2_MAX;
+  const isRound2Qualified = (m) => m >= ROUND2_MIN && m <= ROUND2_MAX;
 
   window.__CRASH_BOT__ = {
     active: true,
@@ -65,8 +61,7 @@
       armed: false,
       armedAt: 0,
       trigger: null,
-      skipNextRound: false,
-      lastEvent: 'Hunting 24/7 - waiting for Round 1 in 1.30x - 1.85x'
+      lastEvent: 'Hunting 24/7 - waiting for Round 1 in 1.30x - 1.99x'
     },
 
     patternMatched: false,
@@ -137,7 +132,7 @@
     return positioned.map(p => p.mult);
   }
 
-  // Reset the signal state. Does NOT touch signal.skipNextRound.
+  // Reset the signal state.
   function resetSignal(reason) {
     const b = window.__CRASH_BOT__;
     b.signal.round1 = null;
@@ -157,7 +152,7 @@
     b.signal.armed = false;
     b.signal.trigger = null;
     b.phase = 'watching_r2';
-    b.signal.lastEvent = reason || `Round 1: ${mult.toFixed(2)}x -> waiting for Round 2 (> ${mult.toFixed(2)}x, 1.50x-10.00x)`;
+    b.signal.lastEvent = reason || `Round 1: ${mult.toFixed(2)}x -> waiting for Round 2 (1.50x-1.99x)`;
     logEvent('round1_matched', { round1: mult });
     console.log(`[Crash Bot] ${b.signal.lastEvent}`);
   }
@@ -172,7 +167,7 @@
     b.signal.armedAt = Date.now();
     b.signal.trigger = { round1: r1, round2: r2 };
     b.phase = 'armed';
-    b.lastTriggerReason = `QUALIFIED: R1 ${r1.toFixed(2)}x -> R2 ${r2.toFixed(2)}x (1.50x-10.00x) -> COMMIT on the next round`;
+    b.lastTriggerReason = `QUALIFIED: R1 ${r1.toFixed(2)}x -> R2 ${r2.toFixed(2)}x (1.50x-1.99x) -> COMMIT on the next round`;
     b.signal.lastEvent = b.lastTriggerReason;
     logEvent('pattern_armed', { round1: r1, round2: r2 });
     console.log(`[Crash Bot] ${b.lastTriggerReason}`);
@@ -195,39 +190,24 @@
       return;
     }
 
-    // Super-moon abort: the following round is the would-be commit round.
-    if (b.signal.skipNextRound) {
-      b.signal.skipNextRound = false;
-      resetSignal('Tracking restarted from zero after super-moon skip');
-      return;
-    }
-
     // An armed trigger that never became a queued order means data was missed.
     if (b.readyToExecuteNextRound || b.readyToBetNextRound) {
       logEvent('missing_data_skip', { reason: 'Trigger resolved without a readable commit round' });
-      resetSignal('Missing/unreadable round data - waiting for a fresh 1.30x-1.85x red');
-      return;
-    }
-
-    if (isSuperMoon(mult)) {
-      resetSignal(`SUPER MOON ${mult.toFixed(2)}x > 99.00x - ABORT, commit skipped`);
-      b.signal.skipNextRound = true;
-      logEvent('super_moon_skip', { mult, reason: 'Moon exceeded 99.00x; would-be commit round skipped' });
-      console.log(`[Crash Bot] SUPER MOON ${mult.toFixed(2)}x > 99.00x - aborting and resetting.`);
+      resetSignal('Missing/unreadable round data - waiting for a fresh 1.30x-1.99x round');
       return;
     }
 
     if (b.signal.round1 !== null) {
       const r1 = b.signal.round1;
-      if (isRound2Qualified(r1, mult)) {
+      if (isRound2Qualified(mult)) {
         armTrigger(r1, mult);
         return;
       }
       if (inRound1Range(mult)) {
-        setRound1(mult, `R2 ${mult.toFixed(2)}x failed vs R1 ${r1.toFixed(2)}x -> ${mult.toFixed(2)}x is now Round 1`);
+        setRound1(mult, `R2 ${mult.toFixed(2)}x < 1.50x -> ${mult.toFixed(2)}x is now Round 1`);
         return;
       }
-      resetSignal(`R2 ${mult.toFixed(2)}x failed vs R1 ${r1.toFixed(2)}x - reset, waiting for 1.30x-1.85x`);
+      resetSignal(`R2 ${mult.toFixed(2)}x outside 1.50x-1.99x - reset, waiting for 1.30x-1.99x`);
       return;
     }
 
@@ -236,7 +216,7 @@
       return;
     }
 
-    b.signal.lastEvent = `Hunting - ${mult.toFixed(2)}x is outside 1.30x-1.85x`;
+    b.signal.lastEvent = `Hunting - ${mult.toFixed(2)}x is outside 1.30x-1.99x`;
   }
 
   // Emergency Abort: click Cancel on a queued order, zero the stake.
@@ -432,14 +412,12 @@
       badge = `<span style="background:#238636; color:#fff; padding:2px 6px; border-radius:4px; font-weight:bold;">TRIGGERED: COMMIT NEXT ROUND</span>`;
     } else if (b.queuedOrderActive || b.queuedBetActive) {
       badge = `<span style="background:#1f6feb; color:#fff; padding:2px 6px; border-radius:4px; font-weight:bold;">COMMIT QUEUED</span>`;
-    } else if (b.signal.skipNextRound) {
-      badge = `<span style="background:#9e6a03; color:#fff; padding:2px 6px; border-radius:4px; font-weight:bold;">SUPER MOON >99x: ABORTED, RESET</span>`;
     } else {
       badge = `<span style="color:#8b949e;">${b.signal.lastEvent}</span>`;
     }
 
     const round1Line = b.signal.round1 !== null
-      ? `<b style="color:#f0883e;">${b.signal.round1.toFixed(2)}x</b> (need &gt; ${b.signal.round1.toFixed(2)}x, 1.50x-10.00x)`
+      ? `<b style="color:#f0883e;">${b.signal.round1.toFixed(2)}x</b> (need 1.50x-1.99x)`
       : '<span style="color:#8b949e;">none</span>';
     const triggerLine = b.signal.trigger
       ? `<b style="color:#3fb950;">R1 ${b.signal.trigger.round1.toFixed(2)}x -&gt; R2 ${b.signal.trigger.round2.toFixed(2)}x</b>`
@@ -452,7 +430,7 @@
 
     panel.innerHTML = `
       <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px; border-bottom:1px solid #2a3540; padding-bottom:6px;">
-        <div style="font-weight:bold; font-size:12px; color:#58a6ff;">1.30-1.85 -> 1.50-10.00 (1.05×)</div>
+        <div style="font-weight:bold; font-size:12px; color:#58a6ff;">1.30-1.99 -> 1.50-1.99 (1.05×)</div>
         <div style="color:#7ee787; font-weight:bold;">24/7 HUNTING</div>
       </div>
 
@@ -465,7 +443,7 @@
       </div>
 
       <div style="margin-bottom:8px; background:#161b22; padding:6px 8px; border-radius:6px;">
-        <div style="color:#8b949e; font-size:10px; margin-bottom:4px;">TRIGGER WATCH: R1 (1.30-1.85) -> R2 (&gt;R1, 1.50-10.00)</div>
+        <div style="color:#8b949e; font-size:10px; margin-bottom:4px;">TRIGGER WATCH: R1 (1.30-1.99) -> R2 (1.50-1.99)</div>
         <div style="font-size:11px;">Round 1: ${round1Line}</div>
         <div style="font-size:11px; margin-top:2px;">Armed: ${triggerLine}</div>
         <div style="font-size:11px; margin-top:4px;">Recent: ${last3Line}</div>
@@ -506,5 +484,5 @@
     }
   }, 100);
 
-  return "24/7 1.30x-1.85x -> R2 (1.50x-10.00x) Trigger Protocol @ 1.05x & Lag Sentinel Active!";
+  return "24/7 1.30x-1.99x -> R2 (1.50x-1.99x) Trigger Protocol @ 1.05x & Lag Sentinel Active!";
 })();

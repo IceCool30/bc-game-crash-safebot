@@ -1,13 +1,13 @@
 ---
 name: bc-game-crash-safebot
-description: Autonomous BC.Game Crash engine executing the 24/7 1.30x-1.85x -> R2 (>R1, 1.50x-10.00x) 1.05x trigger protocol with in-page animation frame lag detection, emergency queued order abort, and zero-token DOM operations. Automatically scaffolds the workspace (AGENTS.md, PROJECT_CORE.md, engine scripts), inspects the browser, injects the in-page engine, and confirms active hunting immediately upon skill invocation, even without any user prompt.
+description: Autonomous BC.Game Crash engine executing the 24/7 1.30x-1.99x -> R2 (1.50x-1.99x) 1.05x trigger protocol with in-page animation frame lag detection, emergency queued order abort, and zero-token DOM operations. Automatically scaffolds the workspace (AGENTS.md, PROJECT_CORE.md, engine scripts), inspects the browser, injects the in-page engine, and confirms active hunting immediately upon skill invocation, even without any user prompt.
 ---
 
 # BC.Game Crash SafeBot: 24/7 Two-Round Range Trigger Protocol
 
 > [!CAUTION]
 > **CRITICAL ARCHITECTURAL DIRECTIVE FOR ALL AGENTS**
-> Every AI agent operating in this project is strictly barred from modifying the `1.05×` cashout target, the 100% All-In stake allocation, the `1.30x-1.85x -> R2 (>R1, 1.50x-10.00x)` trigger pattern, the 24/7 cadence, the lag motion sentinel, or the emergency queued order cancellation engine. Only the human user has authority to order alterations.
+> Every AI agent operating in this project is strictly barred from modifying the `1.05×` cashout target, the 100% All-In stake allocation, the `1.30x-1.99x -> R2 (1.50x-1.99x)` trigger pattern, the 24/7 cadence, the lag motion sentinel, or the emergency queued order cancellation engine. Only the human user has authority to order alterations.
 
 ---
 
@@ -42,7 +42,7 @@ description: Autonomous BC.Game Crash engine executing the 24/7 1.30x-1.85x -> R
 > ### Step 3: Verify and Confirm Active Hunting
 > * Call `preview_evaluate` with expression `document.getElementById('__crash_bot_panel')?.innerText` to verify that the floating HUD card mounted.
 > * Verify that the HUD confirms:
->   * `1.30-1.85 -> 1.50-10.00 (1.05×)`
+>   * `1.30-1.99 -> 1.50-1.99 (1.05×)`
 >   * `24/7 HUNTING`
 >   * `Phase: HUNTING`
 >   * Smooth frame rate (`🟢 Smooth`)
@@ -55,11 +55,10 @@ description: Autonomous BC.Game Crash engine executing the 24/7 1.30x-1.85x -> R
 The engine executes an aggressive compounding model anchored by high mathematical win rates and real-time network/motion protection:
 1. **The Target Multiplier**: **`1.05×`** Auto Cash Out (baseline win probability $\approx 94.29\\%$).
 2. **The Trigger Pattern (2-Round Sequence)**:
-   * **Round 1**: Any settled round in the inclusive range **`1.30× – 1.85×`**.
-   * **Round 2**: Immediately following Round 1, it must be **strictly higher than Round 1** (`> Round 1`) AND within **`1.50× – 10.00×`** (inclusive).
-   * **Chained Round 1**: If Round 2 fails `> Round 1` but is itself in **`1.30× – 1.85×`**, Round 2 immediately becomes the new Round 1; otherwise tracking resets.
+   * **Round 1**: Any settled round in the inclusive range **`1.30× – 1.99×`**.
+   * **Round 2**: Immediately following Round 1, it must be within **`1.50× – 1.99×`** (inclusive). There is **no** `> Round 1` requirement.
+   * **Chained Round 1**: If Round 2 falls below `1.50×` but is still in **`1.30× – 1.49×`**, Round 2 immediately becomes the new Round 1; otherwise tracking resets.
    * Commit on the round **immediately after** Round 2 settles (Round 3).
-   * A **Moon above `99.00×`** aborts and resets wherever it appears; the would-be commit round is skipped.
    * Tracking always starts from zero; unreadable rounds abort the pattern.
 3. **24/7 Continuous Hunting**: Scans and executes continuously 24/7 with no hourly cap or idle window.
 4. **Pre-Flight Lag & Motion Sentinel**:
@@ -79,8 +78,7 @@ The engine executes an aggressive compounding model anchored by high mathematica
 | **Auto Cash Out** | **`1.05×`** | Hardcoded into the execution panel. |
 | **Stake Allocation** | **100% All-In** | Available balance extracted from `.rr-mask` and pre-staged continuously. |
 | **Cadence** | **24/7 Continuous Hunting** | Scans and executes 24/7 with no hourly cap or idle window. |
-| **Pattern Setup** | **R1 `1.30× – 1.85×` ➔ R2 `> R1` & `1.50× – 10.00×`** | Two-round sequence; chained R1 if R2 fails `> R1` but is in `1.30× – 1.85×`. |
-| **Super-Moon Abort** | **Moon > `99.00×`** | Aborts and resets anywhere; would-be commit skipped. |
+| **Pattern Setup** | **R1 `1.30× – 1.99×` ➔ R2 `1.50× – 1.99×`** | Two-round sequence, no `> R1` requirement; chained R1 if R2 falls below `1.50×` but stays in `1.30× – 1.49×`. |
 | **Execution Point** | **Immediate Next Round (Round 3)** | Clicks `Next Round` / primary action button right after Round 2 settles. |
 | **Lag Detection** | **Animation Frame Delta Monitor** | `requestAnimationFrame` tracking. Halts if $\Delta t > 200\text{ms}$. |
 | **Emergency Abort** | **Instant Queued Order Cancel** | Clicks `Cancel` before round start if jitter spikes or pattern invalidates. |
@@ -91,14 +89,14 @@ The engine executes an aggressive compounding model anchored by high mathematica
 
 ```mermaid
 flowchart TD
-    Hour["⏰ HH:00:00 WAT<br/>due = 1 + carried"] --> Hunt["🔍 Phase: HUNTING<br/>starts from 0"]
-    Hunt --> Check{"New settled round"}
-    Check -- "Due commits placed" --> Idle["💤 IDLE until next hour"]
-    Idle --> Hour
-    
-    Check -- "Red 1.20x-1.29x" --> LagCheck{"Lag Sentinel Check<br/>Smooth Frame Rate for 3s?"}
-    Check -- "Any other value" --> Hunt
-    Check -- "Moon > 99.00x" --> Skip["ABORT: SKIP commit, reset to 0"] --> Hunt
+    Hunt["🔍 Phase: HUNTING<br/>starts from 0"] --> Check{"New settled round"}
+    Check -- "In 1.30x-1.99x (Round 1)" --> WatchR2["👀 Watching Round 2<br/>Need 1.50x-1.99x"]
+    Check -- "Outside 1.30x-1.99x" --> Hunt
+
+    WatchR2 --> CheckR2{"Round 2 settles"}
+    CheckR2 -- "1.50x-1.99x" --> LagCheck{"Lag Sentinel Check<br/>Smooth Frame Rate for 3s?"}
+    CheckR2 -- "Failed, but in 1.30x-1.49x" --> WatchR2
+    CheckR2 -- "Failed, outside 1.30x-1.49x" --> Hunt
     
     LagCheck -- "Lag Spike / Stutter (dt > 200ms)" --> LagHold["⚠️ HOLD (LAG DETECTED)<br/>Stake = 0, Waiting for Smooth Flight"]
     LagHold --> LagCheck
@@ -128,7 +126,7 @@ If the system or browser restarted:
 1. Open BC.Game Crash tab: `preview_open` with `url: "https://bc.game/game/crash"`, `profileId: "default"`.
 2. Evaluate `crash-agent/src/in-page-engine.js` into the tab via `preview_evaluate`.
 3. Verify that the HUD mounts on the lower right showing:
-   * `1.30-1.85 -> 1.50-10.00 (1.05×)`
+   * `1.30-1.99 -> 1.50-1.99 (1.05×)`
    * `24/7 HUNTING`
    * `🟢 Smooth (60 FPS)`
    * `Phase: HUNTING`
@@ -150,12 +148,12 @@ If setting up in a fresh workspace without internet access to clone the GitHub r
 Every AI agent operating in this repository is strictly barred from modifying, rewriting, loosening, or altering:
 1. The **`1.05×`** Auto Cash Out multiplier.
 2. The **100% All-In** capital allocation rule.
-3. The **Hourly WAT Cadence**: 1 commit per hour at `HH:00:00` WAT. Hunt, commit on the `1.20×–1.29×` trigger, then idle. Missed or partial commits carry forward without cap (1 missed → 2 due, 2 missed → 3 due).
-4. The **1.20× – 1.29× Red Range Trigger Pattern**:
-   - Any settled round in the inclusive range `1.20× – 1.29×` arms the bot. `1.30×` and above do not trigger.
-   - No streak, pair, or surrounding rounds are required — every occurrence arms independently.
-   - Commit on the round immediately following the triggering round.
-   - A Moon above `99.00×` aborts and resets anywhere; the would-be commit is skipped.
+3. The **24/7 Continuous Hunting Cadence**: no hourly cap, no WAT alignment, and no idle window; scans and executes 24/7.
+4. The **Two-Round Range Trigger Pattern**:
+   - **Round 1**: Any settled round in the inclusive range `1.30×` through `1.99×`.
+   - **Round 2**: Immediately following Round 1, it must be within `1.50×` through `1.99×` (inclusive). There is **no** `> Round 1` requirement.
+   - **Chained Round 1**: If Round 2 falls below `1.50×` but is still in `1.30× – 1.49×`, Round 2 immediately becomes the new Round 1; otherwise tracking resets.
+   - Commit on the round immediately after Round 2 settles (Round 3).
    - Tracking begins from zero on every injection; unreadable rounds cause a skip and a fresh trigger.
 5. The **Pre-Flight Lag & Motion Sentinel**:
    - Tracks live animation frame rate via `requestAnimationFrame`.
@@ -176,7 +174,7 @@ If the server or system restarted:
 1. Check tab with `preview_status`.
 2. Open BC.Game Crash tab: `https://bc.game/game/crash`.
 3. Evaluate `crash-agent/src/in-page-engine.js` into active tab.
-4. Confirm `#__crash_bot_panel` mounts and reports `1.20x-1.29x RED TRIGGER (1.05×)` and `HOURLY WAT`.
+4. Confirm `#__crash_bot_panel` mounts and reports `1.30-1.99 -> 1.50-1.99 (1.05×)` and `24/7 HUNTING`.
 ```
 
 ### File 2: `PROJECT_CORE.md`

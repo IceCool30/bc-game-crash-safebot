@@ -16,7 +16,7 @@ The BC.Game Crash SafeBot is an autonomous, zero-token in-browser engine designe
 The engine executes the **24/7 Two-Round Range Trigger Protocol**:
 * **The Mathematical Edge**: At **`1.05×`**, the baseline mathematical win probability of any individual round is **`94.29%`** ($99 / 105$).
 * **The Two-Round Signal**:
-  - **Round 1**: Any settled round in the inclusive range **`1.30× – 1.99×`**.
+  - **Round 1**: Any settled round in the inclusive range **`1.30× – 1.85×`**.
   - **Round 2**: Immediately following Round 1, it must be within **`1.50× – 1.99×`** (inclusive). There is **no** `> Round 1` requirement.
   - **Chained Round 1**: If Round 2 falls below `1.50×` but is still in **`1.30× – 1.49×`**, Round 2 immediately becomes the new Round 1; otherwise tracking resets.
 * **Execution Point**: The stake is committed on the round **immediately following** Round 2 (Round 3).
@@ -34,7 +34,7 @@ The engine executes the **24/7 Two-Round Range Trigger Protocol**:
 | **Auto Cash Out** | **`1.05×`** | Hardcoded. Never increased for "extra profit" or reduced below 1.05x. |
 | **Stake Allocation** | **100% All-In Compounding (Just-In-Time)** | Amount input is strictly zeroed (`0`) during hunting, populated with 100% balance when the range trigger arms, and wiped back to `0` immediately upon settlement. |
 | **Cadence Limit** | **24/7 Continuous Hunting** | Scans and executes 24/7 with no hourly cap or idle window. |
-| **Pattern Trigger** | **R1 `1.30× – 1.99×` ➔ R2 `1.50× – 1.99×`** | Two-round sequence, no `> R1` requirement. If R2 falls below `1.50×` but is in `1.30× – 1.49×`, R2 becomes the new Round 1. |
+| **Pattern Trigger** | **R1 `1.30× – 1.85×` ➔ R2 `1.50× – 1.99×`** | Two-round sequence, no `> R1` requirement. If R2 falls below `1.50×` but is in `1.30× – 1.49×`, R2 becomes the new Round 1. |
 | **Execution Point** | **Immediate Next Round (Round 3)** | Order executed for the round immediately following Round 2. |
 | **Startup / Missing Data** | **Zero-based, skip-on-ambiguity** | Tracking begins from zero on every injection. Unreadable rounds between trigger and commit abort the pattern and wait for a fresh trigger. |
 | **Lag & Motion Sentinel** | **Real-Time Frame Rate Monitor** | Tracks frame deltas via `requestAnimationFrame`. If $\Delta t > 200\text{ms}$, flags lag and holds orders. Requires 3s clean flight to clear. |
@@ -66,8 +66,8 @@ bc-game-crash-safebot/
 ```mermaid
 flowchart TD
     Hunt["🔍 Phase: 24/7 HUNTING<br/>reset signal from zero"] --> CheckR1{"New settled round"}
-    CheckR1 -- "In 1.30x-1.99x (Round 1)" --> WatchR2["👀 Watching Round 2<br/>Need 1.50x-1.99x"]
-    CheckR1 -- "Outside 1.30x-1.99x" --> Hunt
+    CheckR1 -- "In 1.30x-1.85x (Round 1)" --> WatchR2["👀 Watching Round 2<br/>Need 1.50x-1.99x"]
+    CheckR1 -- "Outside 1.30x-1.85x" --> Hunt
 
     WatchR2 --> CheckR2{"Round 2 settles"}
     CheckR2 -- "1.50x-1.99x" --> LagCheck{"Lag Sentinel Check<br/>Smooth Frame Rate for 3s?"}
@@ -103,4 +103,4 @@ flowchart TD
 * **Disaster Recovery**:
   1. Open BC.Game Crash tab: `https://bc.game/game/crash`.
   2. Inject `crash-agent/src/in-page-engine.js` via `preview_evaluate`.
-  3. Confirm `#__crash_bot_panel` mounts and displays `1.30-1.99 -> 1.50-1.99 (1.05×)` and `24/7 HUNTING`.
+  3. Confirm `#__crash_bot_panel` mounts and displays `1.30-1.85 -> 1.50-1.99 (1.05×)` and `24/7 HUNTING`.

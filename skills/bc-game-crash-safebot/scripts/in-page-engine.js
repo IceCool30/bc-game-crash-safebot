@@ -1,7 +1,7 @@
-// BC.Game Crash Autonomous Engine: 24/7 1.30x-1.99x -> R2 (1.50x-1.99x) Protocol
+// BC.Game Crash Autonomous Engine: 24/7 1.30x-1.85x -> R2 (1.50x-1.99x) Protocol
 // Implements:
 // 1. Trigger Pattern (2-Round Sequence):
-//    - Round 1: Any settled round in the inclusive range 1.30x - 1.99x.
+//    - Round 1: Any settled round in the inclusive range 1.30x - 1.85x.
 //    - Round 2: Immediately following Round 1, must be within 1.50x - 1.99x
 //      (inclusive), even if lower than Round 1.
 //    - If Round 2 fails 1.50x - 1.99x but is itself in 1.30x - 1.49x, Round 2
@@ -36,7 +36,7 @@
 
   const CASHOUT = 1.05;
   const ROUND1_MIN = 1.30;
-  const ROUND1_MAX = 1.99;
+  const ROUND1_MAX = 1.85;
   const ROUND2_MIN = 1.50;
   const ROUND2_MAX = 1.99;
   const MISSING_DATA_MS = 90000;
@@ -61,7 +61,7 @@
       armed: false,
       armedAt: 0,
       trigger: null,
-      lastEvent: 'Hunting 24/7 - waiting for Round 1 in 1.30x - 1.99x'
+      lastEvent: 'Hunting 24/7 - waiting for Round 1 in 1.30x - 1.85x'
     },
 
     patternMatched: false,
@@ -193,7 +193,7 @@
     // An armed trigger that never became a queued order means data was missed.
     if (b.readyToExecuteNextRound || b.readyToBetNextRound) {
       logEvent('missing_data_skip', { reason: 'Trigger resolved without a readable commit round' });
-      resetSignal('Missing/unreadable round data - waiting for a fresh 1.30x-1.99x round');
+      resetSignal('Missing/unreadable round data - waiting for a fresh 1.30x-1.85x round');
       return;
     }
 
@@ -207,7 +207,7 @@
         setRound1(mult, `R2 ${mult.toFixed(2)}x < 1.50x -> ${mult.toFixed(2)}x is now Round 1`);
         return;
       }
-      resetSignal(`R2 ${mult.toFixed(2)}x outside 1.50x-1.99x - reset, waiting for 1.30x-1.99x`);
+      resetSignal(`R2 ${mult.toFixed(2)}x outside 1.50x-1.99x - reset, waiting for 1.30x-1.85x`);
       return;
     }
 
@@ -216,7 +216,7 @@
       return;
     }
 
-    b.signal.lastEvent = `Hunting - ${mult.toFixed(2)}x is outside 1.30x-1.99x`;
+    b.signal.lastEvent = `Hunting - ${mult.toFixed(2)}x is outside 1.30x-1.85x`;
   }
 
   // Emergency Abort: click Cancel on a queued order, zero the stake.
@@ -430,7 +430,7 @@
 
     panel.innerHTML = `
       <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px; border-bottom:1px solid #2a3540; padding-bottom:6px;">
-        <div style="font-weight:bold; font-size:12px; color:#58a6ff;">1.30-1.99 -> 1.50-1.99 (1.05×)</div>
+        <div style="font-weight:bold; font-size:12px; color:#58a6ff;">1.30-1.85 -> 1.50-1.99 (1.05×)</div>
         <div style="color:#7ee787; font-weight:bold;">24/7 HUNTING</div>
       </div>
 
@@ -443,7 +443,7 @@
       </div>
 
       <div style="margin-bottom:8px; background:#161b22; padding:6px 8px; border-radius:6px;">
-        <div style="color:#8b949e; font-size:10px; margin-bottom:4px;">TRIGGER WATCH: R1 (1.30-1.99) -> R2 (1.50-1.99)</div>
+        <div style="color:#8b949e; font-size:10px; margin-bottom:4px;">TRIGGER WATCH: R1 (1.30-1.85) -> R2 (1.50-1.99)</div>
         <div style="font-size:11px;">Round 1: ${round1Line}</div>
         <div style="font-size:11px; margin-top:2px;">Armed: ${triggerLine}</div>
         <div style="font-size:11px; margin-top:4px;">Recent: ${last3Line}</div>
@@ -484,5 +484,5 @@
     }
   }, 100);
 
-  return "24/7 1.30x-1.99x -> R2 (1.50x-1.99x) Trigger Protocol @ 1.05x & Lag Sentinel Active!";
+  return "24/7 1.30x-1.85x -> R2 (1.50x-1.99x) Trigger Protocol @ 1.05x & Lag Sentinel Active!";
 })();

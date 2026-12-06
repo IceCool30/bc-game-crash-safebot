@@ -1,4 +1,4 @@
-# BC.Game Crash SafeBot (4+ Red ➔ Green/Moon Protocol)
+# BC.Game Crash SafeBot (24/7 Two-Round Range Trigger Protocol)
 
 An autonomous, client-side browser automation engine for BC.Game Crash executing an ultra-conservative **`1.05×`** compounding protocol, real-time animation-frame lag detection, and emergency fail-safe aborts.
 
@@ -12,13 +12,14 @@ An autonomous, client-side browser automation engine for BC.Game Crash executing
 
 * **The Cashout Target**: Hardcoded to **`1.05×`** Auto Cash Out (~94.29% baseline statistical win probability).
 * **The Trigger Pattern**:
-  * Any settled round in the inclusive range **`1.20× – 1.29×`** arms the bot. `1.30×` and above do not trigger.
-  * No streak, pair, or surrounding rounds are required — every occurrence arms independently.
-  * The bot commits on the round **immediately after** the triggering round.
+  * **Round 1**: Any settled round in the inclusive range **`1.30× – 1.85×`**.
+  * **Round 2**: Immediately following Round 1, it must be **strictly higher than Round 1** (`> Round 1`) AND within **`1.50× – 10.00×`** (inclusive).
+  * **Chained Round 1**: If Round 2 fails `> Round 1` but is itself in **`1.30× – 1.85×`**, Round 2 immediately becomes the new Round 1; otherwise tracking resets.
+  * The bot commits on the round **immediately after** Round 2 settles (Round 3).
   * A **Moon above `99.00×`** aborts and resets wherever it appears — the would-be commit is skipped.
   * On startup, tracking **always begins from zero** — existing history is ignored.
 * **Capital Compounding**: 100% All-In of the liquid active balance detected on screen.
-* **Hourly Cadence (WAT)**: One commit per hour. Hunts from `HH:00:00`, commits on the `1.20×–1.29×` trigger, then idles until the next hour. Missed commits carry forward — 1 missed hour means 2 due next hour, 2 missed means 3, with no cap; partial fulfilment carries too. Once the hour's due count is met, further triggers are ignored.
+* **24/7 Continuous Hunting**: Scans and executes continuously 24/7 with no hourly cap or idle window.
 * **Pre-Flight Lag & Motion Sentinel**:
   * Continuously measures browser frame rates via `requestAnimationFrame`.
   * If a frame drop or animation stutter exceeds `200ms`, execution is immediately locked until the game runs smoothly for at least 3 seconds.
@@ -99,9 +100,9 @@ When the bot is running, the on-screen dashboard provides live feedback:
 
 | HUD Section | What It Displays | What It Means |
 | :--- | :--- | :--- |
-| **Header** | `1.20x-1.29x RED TRIGGER (1.05×)` | The active strategy and cashout target. |
+| **Header** | `1.30-1.85 -> 1.50-10.00 (1.05×)` | The active strategy, cashout target, and `24/7 HUNTING` cadence. |
 | **Capital & Pre-stage** | Current detected balance (`100%`) | The amount staged into the capital input. |
-| **Trigger Watch** | `Armed on: [value]` + recent multipliers | Highlights any round in `1.20×–1.29×` and arms the next-round commit. |
+| **Trigger Watch** | `Round 1` + `Armed` + recent multipliers | Tracks Round 1 (`1.30×–1.85×`) and arms when Round 2 is `> Round 1` and in `1.50×–10.00×`. |
 | **Lag Sentinel** | `🟢 Smooth (60 FPS)` | Connection and graphics are smooth and safe for execution. |
 | **Lag Sentinel** | `⚠️ HOLD (LAG DETECTED)` | Frame jitter or lag detected. Orders are temporarily locked until 3 seconds of clean motion elapse. |
 | **Phase** | `HUNTING` / `QUEUED` / `IN FLIGHT` | Current operational state. |

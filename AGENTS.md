@@ -7,11 +7,12 @@
 Every AI agent operating in this repository is strictly barred from modifying, rewriting, loosening, or altering:
 1. The **`1.05×`** Auto Cash Out multiplier.
 2. The **100% All-In** capital allocation rule.
-3. The **Hourly WAT Cadence**: one commit per hour, aligned to `HH:00:00` West African Time (UTC+1). Hunt at the start of the hour, commit when the `1.20× – 1.29×` trigger fires, then go idle until the next hour. Missed commits carry forward: 1 missed hour → **2 due** next hour, 2 missed → **3 due**, with no cap. If an hour is only partly fulfilled, the remainder carries into the next hour. Once the hour's due count is met, all further triggers that hour are ignored.
-4. The **1.20× – 1.29× Red Range Trigger Pattern** (replaces the former 4+ Red ➔ Green/Moon pair pattern):
-   - Any settled round in the inclusive range **`1.20×` through `1.29×`** arms the bot. `1.30×` and above do **not** trigger.
-   - No streak, no pair, and no surrounding rounds are required. Every occurrence of the range arms independently.
-   - Commit on the round **immediately after** that triggering round settles.
+3. The **24/7 Continuous Hunting Cadence**: no hourly cap, no WAT alignment, and no idle window; scans and executes 24/7.
+4. The **Two-Round Range Trigger Pattern**:
+   - **Round 1**: Any settled round in the inclusive range **`1.30×` through `1.85×`**.
+   - **Round 2**: Immediately following Round 1, it must be **strictly higher than Round 1** (`> Round 1`) AND within **`1.50×` through `10.00×`** (inclusive).
+   - **Chained Round 1**: If Round 2 fails `> Round 1` but is itself in **`1.30× – 1.85×`**, Round 2 immediately becomes the new Round 1; otherwise tracking resets.
+   - Commit on the round **immediately after** Round 2 settles (Round 3).
    - A **Moon above `99.00×`** aborts and resets wherever it appears, and the following would-be commit round is skipped entirely.
    - Startup / reload: tracking **always begins from zero**; pre-existing pills are ignored.
    - Missing or unreadable round data between the trigger and the commit round: **skip and wait for a fresh trigger**.
@@ -34,4 +35,4 @@ If the server or system restarted:
 1. Check tab with `preview_status`.
 2. Open BC.Game Crash tab: `https://bc.game/game/crash`.
 3. Evaluate `crash-agent/src/in-page-engine.js` into active tab.
-4. Confirm `#__crash_bot_panel` (alias `window._crash_bot_panel`) mounts and reports `1.20x-1.29x RED TRIGGER (1.05×)` and `HOURLY WAT`.
+4. Confirm `#__crash_bot_panel` (alias `window._crash_bot_panel`) mounts and reports `1.30-1.85 -> 1.50-10.00 (1.05×)` and `24/7 HUNTING`.

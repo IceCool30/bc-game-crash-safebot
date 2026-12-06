@@ -13,13 +13,16 @@ The BC.Game Crash SafeBot is an autonomous, zero-token in-browser engine designe
 1. **Lag & Desynchronization Traps**: Executing orders during browser frame drops, packet loss, or canvas freezes where cashout requests fail to register.
 2. **Timing & Stagnation Traps**: Staking during unverified market phases without clear momentum signals.
 
-The engine executes the **1.20× – 1.29× Red Range Trigger Protocol**:
+The engine executes the **24/7 Two-Round Range Trigger Protocol**:
 * **The Mathematical Edge**: At **`1.05×`**, the baseline mathematical win probability of any individual round is **`94.29%`** ($99 / 105$).
-* **The Range Signal**: Any settled round in the inclusive range **$1.20\times - 1.29\times$** arms the bot. No streak, pair, or surrounding rounds are required; every occurrence arms independently.
-* **Execution Point**: The stake is committed on the round **immediately following** the triggering round.
+* **The Two-Round Signal**:
+  - **Round 1**: Any settled round in the inclusive range **`1.30× – 1.85×`**.
+  - **Round 2**: Immediately following Round 1, it must be **strictly higher than Round 1** AND within **`1.50× – 10.00×`** (inclusive).
+  - **Chained Round 1**: If Round 2 fails `> Round 1` but is itself in **`1.30× – 1.85×`**, Round 2 immediately becomes the new Round 1; otherwise tracking resets.
+* **Execution Point**: The stake is committed on the round **immediately following** Round 2 (Round 3).
 * **Super-Moon Abort**: A Moon **above $99.00\times$** aborts and resets wherever it appears, and the would-be commit round is **skipped**.
 * **Zero-Based Startup**: Tracking always begins from zero; pre-existing history pills are never counted.
-* **Hourly WAT Cadence**: One commit per hour, aligned to `HH:00:00` West African Time (UTC+1). The bot hunts at the start of the hour, commits on the `1.20×–1.29×` trigger, then stays idle until the next hour. Uncommitted bets carry forward (1 missed → 2 due, 2 missed → 3 due, no cap), including partial fulfilment.
+* **24/7 Continuous Hunting**: Scans and commits continuously 24/7 with no hourly cap or idle window.
 * **Pre-Flight Lag & Motion Sentinel**: Uses real-time `requestAnimationFrame` delta tracking to hold execution whenever the Crash curve/countdown stutters.
 * **Emergency Abort**: Automatically clicks "Cancel" on a queued order if lag strikes or pattern invalidates before the round starts.
 
@@ -31,10 +34,10 @@ The engine executes the **1.20× – 1.29× Red Range Trigger Protocol**:
 | :--- | :--- | :--- |
 | **Auto Cash Out** | **`1.05×`** | Hardcoded. Never increased for "extra profit" or reduced below 1.05x. |
 | **Stake Allocation** | **100% All-In Compounding (Just-In-Time)** | Amount input is strictly zeroed (`0`) during hunting, populated with 100% balance when the range trigger arms, and wiped back to `0` immediately upon settlement. |
-| **Cadence Limit** | **Hourly WAT, 1 commit/hour** | Hunts from `HH:00:00` WAT, commits on trigger, then idle. Missed/partial commits carry forward without cap; once due count is met, further triggers are ignored. |
-| **Pattern Trigger** | **Red in `1.20× – 1.29×`** | Any settled round in the inclusive range arms the bot. $1.30\times$ and above do not trigger. No streak, pair, or surrounding rounds required. |
+| **Cadence Limit** | **24/7 Continuous Hunting** | Scans and executes 24/7 with no hourly cap or idle window. |
+| **Pattern Trigger** | **R1 `1.30× – 1.85×` ➔ R2 `> R1` & `1.50× – 10.00×`** | Two-round sequence. If R2 fails `> R1` but is in `1.30× – 1.85×`, R2 becomes the new Round 1. |
 | **Super-Moon Abort** | **Moon $> 99.00\times$** | Aborts and resets wherever it appears; the would-be commit round is skipped. |
-| **Execution Point** | **Immediate Next Round** | Order executed for the round immediately following the triggering round. |
+| **Execution Point** | **Immediate Next Round (Round 3)** | Order executed for the round immediately following Round 2. |
 | **Startup / Missing Data** | **Zero-based, skip-on-ambiguity** | Tracking begins from zero on every injection. Unreadable rounds between trigger and commit abort the pattern and wait for a fresh trigger. |
 | **Lag & Motion Sentinel** | **Real-Time Frame Rate Monitor** | Tracks frame deltas via `requestAnimationFrame`. If $\Delta t > 200\text{ms}$, flags lag and holds orders. Requires 3s clean flight to clear. |
 | **Emergency Abort** | **Queued Order Cancellation** | If an order is queued and lag strikes or pattern verification fails, clicks **`Cancel`** immediately before the round launches. |
@@ -64,14 +67,16 @@ bc-game-crash-safebot/
 
 ```mermaid
 flowchart TD
-    Hour["⏰ HH:00:00 WAT<br/>due = 1 + carried"] --> Hunt["🔍 Phase: HUNTING<br/>reset signal from zero"]
-    Hunt --> Check{"New settled round"}
-    
-    Check -- "Red 1.20x-1.29x" --> LagCheck{"Lag Sentinel Check<br/>Smooth Frame Rate for 3s?"}
-    Check -- "Any other value" --> Hunt
-    Check -- "Moon > 99.00x" --> SuperSkip["ABORT: SKIP would-be commit<br/>Reset to 0"] --> Hunt
-    Check -- "Due commits already placed" --> Idle["💤 IDLE until next HH:00:00 WAT"]
-    Idle --> Hour
+    Hunt["🔍 Phase: 24/7 HUNTING<br/>reset signal from zero"] --> CheckR1{"New settled round"}
+    CheckR1 -- "Moon > 99.00x" --> SuperSkip["ABORT: SKIP would-be commit<br/>Reset to 0"] --> Hunt
+    CheckR1 -- "In 1.30x-1.85x (Round 1)" --> WatchR2["👀 Watching Round 2<br/>Need > R1 and 1.50x-10.00x"]
+    CheckR1 -- "Outside 1.30x-1.85x" --> Hunt
+
+    WatchR2 --> CheckR2{"Round 2 settles"}
+    CheckR2 -- "Moon > 99.00x" --> SuperSkip
+    CheckR2 -- "> R1 and 1.50x-10.00x" --> LagCheck{"Lag Sentinel Check<br/>Smooth Frame Rate for 3s?"}
+    CheckR2 -- "Failed, but in 1.30x-1.85x" --> WatchR2
+    CheckR2 -- "Failed, outside 1.30x-1.85x" --> Hunt
     
     LagCheck -- "Lag Spike / Stutter (dt > 200ms)" --> LagHold["⚠️ HOLD (LAG DETECTED)<br/>Stake = 0, Waiting for Smooth Flight"]
     LagHold --> LagCheck
@@ -102,4 +107,4 @@ flowchart TD
 * **Disaster Recovery**:
   1. Open BC.Game Crash tab: `https://bc.game/game/crash`.
   2. Inject `crash-agent/src/in-page-engine.js` via `preview_evaluate`.
-  3. Confirm `#__crash_bot_panel` mounts and displays `1.20x-1.29x RED TRIGGER (1.05×)` and `HOURLY WAT`.
+  3. Confirm `#__crash_bot_panel` mounts and displays `1.30-1.85 -> 1.50-10.00 (1.05×)` and `24/7 HUNTING`.

@@ -13,17 +13,17 @@ The BC.Game Crash SafeBot is an autonomous, zero-token in-browser engine designe
 1. **Lag & Desynchronization Traps**: Executing orders during browser frame drops, packet loss, or canvas freezes where cashout requests fail to register.
 2. **Timing & Stagnation Traps**: Staking during unverified market phases without clear momentum signals.
 
-The engine executes the **24/7 Two-Round Range Trigger Protocol**:
+The engine executes the **24/7 Moon Skip-Commit Protocol**:
 * **The Mathematical Edge**: At **`1.05×`**, the baseline mathematical win probability of any individual round is **`94.29%`** ($99 / 105$).
-* **The Two-Round Signal**:
-  - **Round 1**: Any settled round in the inclusive range **`1.30× – 1.85×`**.
-  - **Round 2**: Immediately following Round 1, it must be within **`1.50× – 1.99×`** (inclusive). There is **no** `> Round 1` requirement.
-  - **Chained Round 1**: If Round 2 falls below `1.50×` but is still in **`1.30× – 1.49×`**, Round 2 immediately becomes the new Round 1; otherwise tracking resets.
-* **Execution Point**: The stake is committed on the round **immediately following** Round 2 (Round 3).
-* **Zero-Based Startup**: Tracking always begins from zero; pre-existing history pills are never counted.
+* **The Moon Signal** (a *moon* is any settled round at or above **`10.00×`**):
+  - **M1 — Trusted moon**: the round immediately before the moon was **above `1.10×`** → skip the next round, then commit on the round after that skip.
+  - **M2 — Weak round before the moon**: the round immediately before the moon was **`1.10×` or below** → no commit; skip the next round and the would-be commit round, then resume watching.
+  - **M3 — Moon after a moon**: if the round immediately after a moon is itself a moon → cancel the trade and resume watching on the next round.
+  - **M4 — Quiet window after a commit**: the next **3 rounds** after a commit are quiet; moons inside them are ignored and watching resumes on the 4th round. A moon on the commit round itself is never a trigger.
+* **Zero-Based Startup**: Watching always begins from zero; pre-existing history pills are never counted.
 * **24/7 Continuous Hunting**: Scans and commits continuously 24/7 with no hourly cap or idle window.
 * **Pre-Flight Lag & Motion Sentinel**: Uses real-time `requestAnimationFrame` delta tracking to hold execution whenever the Crash curve/countdown stutters.
-* **Emergency Abort**: Automatically clicks "Cancel" on a queued order if lag strikes or pattern invalidates before the round starts.
+* **Emergency Abort**: Automatically clicks "Cancel" on a queued order if lag strikes or the trade is cancelled before the round starts.
 
 ---
 
@@ -34,9 +34,11 @@ The engine executes the **24/7 Two-Round Range Trigger Protocol**:
 | **Auto Cash Out** | **`1.05×`** | Hardcoded. Never increased for "extra profit" or reduced below 1.05x. |
 | **Stake Allocation** | **100% All-In Compounding (Just-In-Time)** | Amount input is strictly zeroed (`0`) during hunting, populated with 100% balance when the range trigger arms, and wiped back to `0` immediately upon settlement. |
 | **Cadence Limit** | **24/7 Continuous Hunting** | Scans and executes 24/7 with no hourly cap or idle window. |
-| **Pattern Trigger** | **R1 `1.30× – 1.85×` ➔ R2 `1.50× – 1.99×`** | Two-round sequence, no `> R1` requirement. If R2 falls below `1.50×` but is in `1.30× – 1.49×`, R2 becomes the new Round 1. |
-| **Execution Point** | **Immediate Next Round (Round 3)** | Order executed for the round immediately following Round 2. |
-| **Startup / Missing Data** | **Zero-based, skip-on-ambiguity** | Tracking begins from zero on every injection. Unreadable rounds between trigger and commit abort the pattern and wait for a fresh trigger. |
+| **Moon Trigger** | **Moon ≥ `10.00×`** | A moon with a round above `1.10×` before it: skip 1 round, then commit. A moon after a `≤ 1.10×` round: sit out 2 rounds, no bet. |
+| **Moon After Moon** | **M3 cancellation** | If the round right after a moon is also a moon, the trade is cancelled and watching resumes next round. |
+| **Post-Commit Quiet** | **3 quiet rounds** | After a commit round, moons are ignored for the next 3 rounds; watching resumes on the 4th. |
+| **Execution Point** | **Round after the post-moon skip** | Order executed for the round immediately following the skipped round. |
+| **Startup / Missing Data** | **Zero-based, skip-on-ambiguity** | Watching begins from zero on every injection. Unreadable rounds between a moon and the commit abort the trade and wait for a fresh moon. |
 | **Lag & Motion Sentinel** | **Real-Time Frame Rate Monitor** | Tracks frame deltas via `requestAnimationFrame`. If $\Delta t > 200\text{ms}$, flags lag and holds orders. Requires 3s clean flight to clear. |
 | **Emergency Abort** | **Queued Order Cancellation** | If an order is queued and lag strikes or pattern verification fails, clicks **`Cancel`** immediately before the round launches. |
 
@@ -65,14 +67,15 @@ bc-game-crash-safebot/
 
 ```mermaid
 flowchart TD
-    Hunt["🔍 Phase: 24/7 HUNTING<br/>reset signal from zero"] --> CheckR1{"New settled round"}
-    CheckR1 -- "In 1.30x-1.85x (Round 1)" --> WatchR2["👀 Watching Round 2<br/>Need 1.50x-1.99x"]
-    CheckR1 -- "Outside 1.30x-1.85x" --> Hunt
+    Hunt["🔍 Phase: WATCHING 24/7<br/>starts from zero"] --> Check{"New settled round"}
+    Check -- "Moon ≥ 10.00x, round before it > 1.10x" --> Skip1["⏭️ SKIP 1 round"]
+    Check -- "Moon ≥ 10.00x, round before it ≤ 1.10x" --> Skip2["⏭️ SKIP 2 rounds<br/>no bet, then watch again"]
+    Check -- "Not a moon" --> Hunt
 
-    WatchR2 --> CheckR2{"Round 2 settles"}
-    CheckR2 -- "1.50x-1.99x" --> LagCheck{"Lag Sentinel Check<br/>Smooth Frame Rate for 3s?"}
-    CheckR2 -- "Failed, but in 1.30x-1.49x" --> WatchR2
-    CheckR2 -- "Failed, outside 1.30x-1.49x" --> Hunt
+    Skip1 --> Check2{"Next round is a moon?"}
+    Check2 -- "Yes (M3)" --> Cancel["🚫 TRADE CANCELLED<br/>watch again next round"] --> Hunt
+    Check2 -- "No" --> LagCheck{"Lag Sentinel Check<br/>Smooth Frame Rate for 3s?"}
+    Skip2 --> Hunt
     
     LagCheck -- "Lag Spike / Stutter (dt > 200ms)" --> LagHold["⚠️ HOLD (LAG DETECTED)<br/>Stake = 0, Waiting for Smooth Flight"]
     LagHold --> LagCheck
@@ -82,17 +85,18 @@ flowchart TD
     QueueBet --> CountdownWindow{"Countdown Window (6.0s ➔ 0.0s)"}
     
     CountdownWindow -- "Lag Spike Detected" --> Abort["🚨 EMERGENCY CANCEL<br/>Click Cancel, Zero Stake, Hold"]
-    CountdownWindow -- "Unreadable round / pattern reset" --> Abort
+    CountdownWindow -- "Unreadable round / trade cancelled" --> Abort
     CountdownWindow -- "No settlement within 90s" --> Abort
     Abort --> Hunt
     
     CountdownWindow -- "Round Launches Cleanly" --> Flight["🛸 Round In Flight<br/>Waiting for Auto Cash Out @ 1.05x"]
     
-    Flight -- "Multiplier >= 1.05x" --> Win["🏆 WIN (+5% Compounding)<br/>Balance Updated, Return to Hunting"]
-    Flight -- "Instant Bust < 1.05x" --> Loss["💥 LOSS<br/>Audit Logged, Return to Hunting"]
+    Flight -- "Multiplier >= 1.05x" --> Win["🏆 WIN (+5% Compounding)<br/>3 quiet rounds, then watch"]
+    Flight -- "Instant Bust < 1.05x" --> Loss["💥 LOSS<br/>3 quiet rounds, then watch"]
     
-    Win --> Hunt
-    Loss --> Hunt
+    Win --> Quiet["😴 QUIET 3 rounds<br/>moons ignored"]
+    Loss --> Quiet
+    Quiet --> Hunt
 ```
 
 ---
@@ -103,4 +107,4 @@ flowchart TD
 * **Disaster Recovery**:
   1. Open BC.Game Crash tab: `https://bc.game/game/crash`.
   2. Inject `crash-agent/src/in-page-engine.js` via `preview_evaluate`.
-  3. Confirm `#__crash_bot_panel` mounts and displays `1.30-1.85 -> 1.50-1.99 (1.05×)` and `24/7 HUNTING`.
+  3. Confirm `#__crash_bot_panel` mounts and displays `MOON ≥10.00× → SKIP → COMMIT (1.05×)` and `24/7 HUNTING`.

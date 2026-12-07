@@ -8,13 +8,15 @@ Every AI agent operating in this repository is strictly barred from modifying, r
 1. The **`1.05×`** Auto Cash Out multiplier.
 2. The **100% All-In** capital allocation rule.
 3. The **24/7 Continuous Hunting Cadence**: no hourly cap, no WAT alignment, and no idle window; scans and executes 24/7.
-4. The **Two-Round Range Trigger Pattern**:
-   - **Round 1**: Any settled round in the inclusive range **`1.30×` through `1.85×`**.
-   - **Round 2**: Immediately following Round 1, it must be within **`1.50×` through `1.99×`** (inclusive). There is **no** `> Round 1` requirement.
-   - **Chained Round 1**: If Round 2 falls below `1.50×` but is still in **`1.30× – 1.49×`**, Round 2 immediately becomes the new Round 1; otherwise tracking resets.
-   - Commit on the round **immediately after** Round 2 settles (Round 3).
-   - Startup / reload: tracking **always begins from zero**; pre-existing pills are ignored.
-   - Missing or unreadable round data between the trigger and the commit round: **skip and wait for a fresh trigger**.
+4. The **Moon Skip-Commit Pattern** (the only trigger):
+   - A **moon** is any settled round at or above **`10.00×`** (no upper bound).
+   - **M1 — Trusted moon**: the moon settles and the round immediately before it was **above `1.10×`** → skip the next round, then **commit** on the round after that skip.
+   - **M2 — Weak round before the moon**: the round immediately before the moon was **`1.10×` or below** → **no commit**; skip the next round **and** the would-be commit round, then resume watching on the round after that.
+   - **M3 — Moon after a moon**: if the round immediately after a moon is itself a moon → **cancel the trade** and resume watching on the next round.
+   - **M4 — Quiet window after a commit**: after a commit round, the next **3 rounds** are quiet — any moon in them is ignored — and watching resumes on the 4th round. A moon that lands on the commit round itself is **never** a trigger.
+   - The old two-round range pattern (`1.30–1.85` / `1.50–1.99`) is **removed** and no longer applies.
+   - Startup / reload: watching **always begins from zero**; pre-existing pills are ignored.
+   - Missing or unreadable round data between the moon and the commit round: **skip and wait for a fresh moon**.
 5. The **Pre-Flight Lag & Motion Sentinel**:
    - Tracks live animation frame rate via `requestAnimationFrame`.
    - Any frame gap $\Delta t > 200\text{ms}$ halts order placement until 3 seconds of clean flight elapse.
@@ -34,4 +36,4 @@ If the server or system restarted:
 1. Check tab with `preview_status`.
 2. Open BC.Game Crash tab: `https://bc.game/game/crash`.
 3. Evaluate `crash-agent/src/in-page-engine.js` into active tab.
-4. Confirm `#__crash_bot_panel` (alias `window._crash_bot_panel`) mounts and reports `1.30-1.85 -> 1.50-1.99 (1.05×)` and `24/7 HUNTING`.
+4. Confirm `#__crash_bot_panel` (alias `window._crash_bot_panel`) mounts and reports `MOON ≥10.00× → SKIP → COMMIT (1.05×)` and `24/7 HUNTING`.

@@ -1,4 +1,4 @@
-# BC.Game Crash SafeBot (24/7 Two-Round Range Trigger Protocol)
+# BC.Game Crash SafeBot (24/7 Moon Skip-Commit Protocol)
 
 An autonomous, client-side browser automation engine for BC.Game Crash executing an ultra-conservative **`1.05×`** compounding protocol, real-time animation-frame lag detection, and emergency fail-safe aborts.
 
@@ -11,12 +11,12 @@ An autonomous, client-side browser automation engine for BC.Game Crash executing
 ## 📖 How It Works
 
 * **The Cashout Target**: Hardcoded to **`1.05×`** Auto Cash Out (~94.29% baseline statistical win probability).
-* **The Trigger Pattern**:
-  * **Round 1**: Any settled round in the inclusive range **`1.30× – 1.85×`**.
-  * **Round 2**: Immediately following Round 1, it must be within **`1.50× – 1.99×`** (inclusive). There is **no** `> Round 1` requirement.
-  * **Chained Round 1**: If Round 2 falls below `1.50×` but is still in **`1.30× – 1.49×`**, Round 2 immediately becomes the new Round 1; otherwise tracking resets.
-  * The bot commits on the round **immediately after** Round 2 settles (Round 3).
-  * On startup, tracking **always begins from zero** — existing history is ignored.
+* **The Moon Signal**: A *moon* is any settled round at **`10.00×` or above**.
+  * **Trusted moon** — the round immediately before it was **above `1.10×`**: skip the next round, then commit on the round after that skip.
+  * **Weak round before the moon** — the round immediately before it was **`1.10×` or below**: no bet; skip the next round and the would-be commit round, then keep watching.
+  * **Moon after a moon** — if the round right after a moon is also a moon: the trade is cancelled and watching resumes next round.
+  * **Quiet after a commit** — the bot ignores moons for the next **3 rounds** after a bet, and starts watching again on the 4th. A moon on the bet round itself is never a trigger.
+  * On startup, watching **always begins from zero** — existing history is ignored.
 * **Capital Compounding**: 100% All-In of the liquid active balance detected on screen.
 * **24/7 Continuous Hunting**: Scans and executes continuously 24/7 with no hourly cap or idle window.
 * **Pre-Flight Lag & Motion Sentinel**:
@@ -57,7 +57,7 @@ This is the fastest way to run the bot without installing anything.
    * Look at the bottom-right corner of your browser screen.
    * You will see a dark floating HUD card titled:
      ```text
-     1.30-1.85 -> 1.50-1.99 (1.05×)       24/7 HUNTING
+     MOON ≥10.00× → SKIP → COMMIT (1.05×)       24/7 HUNTING
      ```
    * As long as this HUD is visible, the bot is actively scanning rounds.
 7. **How to Stop the Bot**:
@@ -77,10 +77,10 @@ If you do not want to open the console and paste code every time, you can have i
    * Replace whatever template text appears with the following header:
      ```javascript
      // ==UserScript==
-     // @name         BC.Game Crash SafeBot (1.30-1.85 -> 1.50-1.99 @ 1.05x)
+     // @name         BC.Game Crash SafeBot (Moon ≥10.00x → Skip → Commit @ 1.05x)
      // @namespace    https://bc.game/
      // @version      1.0
-     // @description  Autonomous two-round range trigger SafeBot for BC.Game Crash at 1.05x
+     // @description  Autonomous moon skip-commit SafeBot for BC.Game Crash at 1.05x
      // @match        https://bc.game/game/crash*
      // @grant        none
      // ==/UserScript==
@@ -99,9 +99,9 @@ When the bot is running, the on-screen dashboard provides live feedback:
 
 | HUD Section | What It Displays | What It Means |
 | :--- | :--- | :--- |
-| **Header** | `1.30-1.85 -> 1.50-1.99 (1.05×)` | The active strategy, cashout target, and `24/7 HUNTING` cadence. |
+| **Header** | `MOON ≥10.00× → SKIP → COMMIT (1.05×)` | The active strategy, cashout target, and `24/7 HUNTING` cadence. |
 | **Capital & Pre-stage** | Current detected balance (`100%`) | The amount staged into the capital input. |
-| **Trigger Watch** | `Round 1` + `Armed` + recent multipliers | Tracks Round 1 (`1.30×–1.85×`) and arms when Round 2 lands in `1.50×–1.99×`. |
+| **Moon Watch** | Last moon + `State` + recent multipliers | Shows the moon, what the round before it was, and whether the bot is skipping, armed, or in its 3-round quiet window. |
 | **Lag Sentinel** | `🟢 Smooth (60 FPS)` | Connection and graphics are smooth and safe for execution. |
 | **Lag Sentinel** | `⚠️ HOLD (LAG DETECTED)` | Frame jitter or lag detected. Orders are temporarily locked until 3 seconds of clean motion elapse. |
 | **Phase** | `HUNTING` / `QUEUED` / `IN FLIGHT` | Current operational state. |

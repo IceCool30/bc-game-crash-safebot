@@ -60,22 +60,6 @@
     try { localStorage.setItem(KEY, JSON.stringify(rounds)); } catch (e) { /* storage unavailable */ }
   }
 
-  function renderHud() {
-    let panel = document.getElementById('__commit_rec_panel');
-    if (!panel) {
-      panel = document.createElement('div');
-      panel.id = '__commit_rec_panel';
-      panel.style.cssText = 'position:fixed;bottom:12px;left:12px;background:rgba(9,13,18,0.94);border:1px solid #2a3540;border-radius:8px;padding:8px 10px;font:11px ui-monospace,Menlo,monospace;color:#e6edf3;z-index:2147483647;pointer-events:none;';
-      document.body.appendChild(panel);
-    }
-    const commits = rounds.filter(r => r.commitRound).length;
-    const wins = rounds.filter(r => r.commitRound && r.win === true).length;
-    panel.innerHTML = '<div style="color:#58a6ff;font-weight:bold;">PASSIVE COMMIT-RULE RECORDER</div>' +
-      '<div style="margin-top:3px;">MOON ≥14.00× → NEXT ROUND @ 1.05×</div>' +
-      '<div style="margin-top:3px;color:#3fb950;">' + (window.__commit_rec.recording ? '● RECORDING' : '○ STOPPED') +
-      ' &nbsp; rounds: ' + rounds.length + ' &nbsp; commits: ' + commits + ' &nbsp; wins: ' + wins + '</div>';
-  }
-
   function tick() {
     if (!window.__commit_rec.recording) return;
     const pills = getPills();
@@ -83,16 +67,15 @@
     const newest = pills[0];
     const sig = pills.map(p => (p.id === null ? '' : p.id) + ':' + p.mult).join('|');
 
-    if (sig === lastSig) { renderHud(); return; }
+    if (sig === lastSig) return;
     lastSig = sig;
 
     // Seed from zero: pills already on screen are never counted.
     if (lastId === null) {
       lastId = newest.id;
-      renderHud();
       return;
     }
-    if (newest.id !== null && lastId !== null && newest.id <= lastId) { renderHud(); return; }
+    if (newest.id !== null && lastId !== null && newest.id <= lastId) return;
     lastId = newest.id !== null ? newest.id : lastId;
 
     const prev = rounds.length ? rounds[rounds.length - 1] : null;
@@ -120,7 +103,6 @@
 
     if (rounds.length > MAX_ROUNDS) rounds.shift();
     save();
-    renderHud();
   }
 
   window.__commit_rec_interval = setInterval(tick, 100);

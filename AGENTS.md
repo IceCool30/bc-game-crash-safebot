@@ -5,7 +5,7 @@
 
 ## 1. Strict Immutability Rule
 Every AI agent operating in this repository is strictly barred from modifying, rewriting, loosening, or altering:
-1. The **`1.05×`** Auto Cash Out multiplier.
+1. The **`1.02×`** Auto Cash Out multiplier.
 2. The **100% All-In** capital allocation rule.
 3. The **24/7 Continuous Hunting Cadence**: no hourly cap, no WAT alignment, and no idle window; scans and executes 24/7.
 4. The **Moon + Green → Next-Round Commit Pattern** (the only triggers):
@@ -13,8 +13,8 @@ Every AI agent operating in this repository is strictly barred from modifying, r
    - **The very next round after the moon is the commit round** — there is no skip round.
    - The round **before** the moon is not inspected: there is no weak-prefix veto.
    - There is **no quiet window** after a commit: the next moon at or above `14.00×` triggers again.
-   - A moon that lands **on the commit round itself** settles the order (already cashed at `1.05×`) and is **never** a second trigger.
-   - A **green** is any settled round from **`3.00×` through `3.99×`** inclusive. It also commits on the **very next round**, with the same 100% all-in at `1.05×`.
+   - A moon that lands **on the commit round itself** settles the order (already cashed at `1.02×`) and is **never** a second trigger.
+   - A **green** is any settled round from **`3.00×` through `3.99×`** inclusive. It also commits on the **very next round**, with the same 100% all-in at `1.02×`.
    - **Green gate**: after a green commit, further greens are **skipped** until a **red round** settles — a red is **any multiplier below `2.00×`**. A skipped green does not consume the gate; a cancelled commit leaves it closed.
    - The moon and green rules are **independent** and both remain active. If both target the same next round, **one** all-in bet is placed and logged under both rules.
    - Rounds below `14.00×` are not moons; only the `3.00×–3.99×` band triggers the separate green rule.
@@ -40,4 +40,4 @@ If the server or system restarted:
 1. Check tab with `preview_status`.
 2. Open BC.Game Crash tab: `https://bc.game/game/crash`.
 3. Evaluate `crash-agent/src/in-page-engine.js` into active tab.
-4. Confirm `#__crash_bot_panel` (alias `window._crash_bot_panel`) mounts and reports `MOON ≥14.00× OR GREEN 3.00-3.99× → COMMIT NEXT ROUND (1.05×)` and `24/7 HUNTING`.
+4. Confirm `#__crash_bot_panel` (alias `window._crash_bot_panel`) mounts and reports `MOON ≥14.00× OR GREEN 3.00-3.99× → COMMIT NEXT ROUND (1.02×)` and `24/7 HUNTING`.

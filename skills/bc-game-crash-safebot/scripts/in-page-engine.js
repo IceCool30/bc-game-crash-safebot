@@ -10,14 +10,14 @@
 //    - Startup: watching ALWAYS begins from zero; pre-existing pills ignored.
 // 2. Green Trigger (additive and independent of the moon rule):
 //    - A GREEN is any settled round from 3.00x through 3.99x inclusive.
-//    - It commits on the very next round, same all-in 1.05x.
+//    - It commits on the very next round, same all-in 1.02x.
 //    - After a green commit, further greens are skipped until a RED round
 //      (any multiplier below 2.00x) settles. A skipped green does not consume
 //      the gate. A cancelled commit leaves the gate closed.
 //    - If moon and green both target the same next round, ONE bet is placed and
 //      both triggers are logged.
 // 3. Execution Parameters:
-//    - Auto Cash Out: Hardcoded 1.05x
+//    - Auto Cash Out: Hardcoded 1.02x
 //    - Stake: 100% All-In available balance (Just-In-Time allocation)
 // 4. Cadence: Continuous 24/7 hunting (no hourly cap or idle window).
 // 5. Pre-Flight Lag & Motion Sentinel:
@@ -44,7 +44,7 @@
   const prevLogs = window.__CRASH_BOT__?.logs || [];
   const prevHistory = window.__CRASH_BOT__?.history || [];
 
-  const CASHOUT = 1.05;
+  const CASHOUT = 1.02;
   const CASHOUT_STR = CASHOUT.toFixed(2);
   const MOON_MIN = 14.00;
   const GREEN_MIN = 3.00;

@@ -1,6 +1,6 @@
 // BC.Game Crash: PASSIVE green-rule recorder.
 // Additive to the moon recorder. Never clicks, never writes stake inputs, never reloads.
-// Rule: green 3.00x-3.99x commits the very next round at 1.05x all-in. After a
+// Rule: green 3.00x-3.99x commits the very next round at 1.02x all-in. After a
 // green commit, further greens are skipped until a red round (< 2.00x) settles.
 // A skipped green does not consume the gate; a cancelled commit keeps it closed.
 
@@ -14,7 +14,7 @@
   const GREEN_MIN = 3.00;
   const GREEN_MAX = 3.99;
   const RED_MAX = 2.00;
-  const CASHOUT = 1.05;
+  const CASHOUT = 1.02;
   const MAX_ROUNDS = 5000;
 
   let rounds = [];
@@ -134,5 +134,5 @@
 
   window.__green_rec_interval = setInterval(tick, 100);
   tick();
-  return 'PASSIVE GREEN RECORDER ACTIVE: 3.00-3.99x -> next round @ 1.05x, gate needs red < 2.00x';
+  return 'PASSIVE GREEN RECORDER ACTIVE: 3.00-3.99x -> next round @ 1.02x, gate needs red < 2.00x';
 })();

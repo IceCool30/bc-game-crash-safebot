@@ -1,7 +1,7 @@
 // BC.Game Crash: PASSIVE commit-rule recorder.
 // Records every settled round, whether it wins or loses, with the commit-rule
 // classification: moon >= 14.00x -> the very next round is the commit round,
-// auto cash out 1.05x, 100% all-in. No clicks, no stake input, no reload.
+// auto cash out 1.02x, 100% all-in. No clicks, no stake input, no reload.
 // Replays the public round feed only; it never touches the betting engine.
 
 (() => {
@@ -12,7 +12,7 @@
 
   const KEY = '__commit_rule_tape_v1';
   const MOON_MIN = 14.00;
-  const CASHOUT = 1.05;
+  const CASHOUT = 1.02;
   const MAX_ROUNDS = 5000;
 
   let rounds = [];
@@ -107,5 +107,5 @@
 
   window.__commit_rec_interval = setInterval(tick, 100);
   tick();
-  return 'PASSIVE COMMIT-RULE RECORDER ACTIVE: every round logged @ 14.00x -> next round @ 1.05x';
+  return 'PASSIVE COMMIT-RULE RECORDER ACTIVE: every round logged @ 14.00x -> next round @ 1.02x';
 })();

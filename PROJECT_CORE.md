@@ -22,7 +22,6 @@ The engine executes the **24/7 Moon → Next-Round Commit Protocol**:
   - A moon landing **on the commit round itself** is already cashed at `1.02×` and is never a second trigger.
   - Moons below `14.00×` do nothing.
 * **Zero-Based Startup**: Watching always begins from zero; pre-existing history pills are never counted.
-* **The Green Signal (additive)**: any settled round from **`3.00×` through `3.99×`** also commits on the very next round at `1.02×` all-in. After a green commit, further greens are skipped until a **red** (any multiplier below `2.00×`) settles. Skipped greens do not consume the gate; cancelled commits keep it closed. Moon and green are independent; one bet if both target the same round.
 * **24/7 Continuous Hunting**: Scans and commits continuously 24/7 with no hourly cap or idle window.
 * **Pre-Flight Lag & Motion Sentinel**: Uses real-time `requestAnimationFrame` delta tracking to hold execution whenever the Crash curve/countdown stutters.
 * **Emergency Abort**: Automatically clicks "Cancel" on a queued order if lag strikes or the trade is cancelled before the round starts.
@@ -102,4 +101,4 @@ flowchart TD
 * **Disaster Recovery**:
   1. Open BC.Game Crash tab: `https://bc.game/game/crash`.
   2. Inject `crash-agent/src/in-page-engine.js` via `preview_evaluate`.
-  3. Confirm `#__crash_bot_panel` mounts and displays `MOON ≥14.00× OR GREEN 3.00-3.99× → COMMIT NEXT ROUND (1.02×)` and `24/7 HUNTING`.
+  3. Confirm `#__crash_bot_panel` mounts and displays `MOON ≥14.00× → COMMIT NEXT ROUND (1.02×)` and `24/7 HUNTING`.

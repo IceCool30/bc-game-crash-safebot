@@ -8,23 +8,15 @@
 //    - A moon landing on the commit round itself settles the order and is never
 //      a second trigger.
 //    - Startup: watching ALWAYS begins from zero; pre-existing pills ignored.
-// 2. Green Trigger (additive and independent of the moon rule):
-//    - A GREEN is any settled round from 3.00x through 3.99x inclusive.
-//    - It commits on the very next round, same all-in 1.02x.
-//    - After a green commit, further greens are skipped until a RED round
-//      (any multiplier below 2.00x) settles. A skipped green does not consume
-//      the gate. A cancelled commit leaves the gate closed.
-//    - If moon and green both target the same next round, ONE bet is placed and
-//      both triggers are logged.
-// 3. Execution Parameters:
+// 2. Execution Parameters:
 //    - Auto Cash Out: Hardcoded 1.02x
 //    - Stake: 100% All-In available balance (Just-In-Time allocation)
-// 4. Cadence: Continuous 24/7 hunting (no hourly cap or idle window).
-// 5. Pre-Flight Lag & Motion Sentinel:
+// 3. Cadence: Continuous 24/7 hunting (no hourly cap or idle window).
+// 4. Pre-Flight Lag & Motion Sentinel:
 //    - Real-time animation frame tracking via requestAnimationFrame
 //    - Detects visual jitter / dropped frames / canvas freeze (dt > 200ms)
 //    - Requires 3 seconds of clean, smooth animation before allowing execution
-// 6. Emergency Queued Order Cancellation:
+// 5. Emergency Queued Order Cancellation:
 //    - Actively checks during the countdown window
 //    - Immediately clicks "Cancel" on lag spike, missing data, or reset, and
 //      resets stake to 0 for absolute safety
@@ -47,15 +39,10 @@
   const CASHOUT = 1.02;
   const CASHOUT_STR = CASHOUT.toFixed(2);
   const MOON_MIN = 14.00;
-  const GREEN_MIN = 3.00;
-  const GREEN_MAX = 3.99;
-  const RED_MAX = 2.00;
   const MISSING_DATA_MS = 90000;
   const COMMIT_WINDOW_MS = 8000;
 
   const isMoon = (m) => m >= MOON_MIN;
-  const isGreen = (m) => m >= GREEN_MIN && m <= GREEN_MAX;
-  const isRed = (m) => m < RED_MAX;
   const fmt = (m) => (Number.isFinite(m) ? m.toFixed(2) + 'x' : 'n/a');
 
   window.__CRASH_BOT__ = {
@@ -63,7 +50,7 @@
     autoOrderEnabled: true,
     autoBetEnabled: true, // Backwards-compatible alias
     targetCashout: CASHOUT,
-    mode: 'MOON_AND_GREEN_COMMIT_NEXT_ROUND_24_7',
+    mode: 'MOON_COMMIT_NEXT_ROUND_24_7',
     phase: 'hunting', // 'hunting' | 'armed' | 'queued' | 'lag_hold' | 'settled'
     history: prevHistory,
     lastLoggedMult: null,
@@ -76,14 +63,9 @@
       armed: false,
       armedAt: 0,
       trigger: null,
-      lastEvent: 'Watching 24/7 - moon >= 14.00x or green 3.00-3.99x'
+      lastEvent: 'Watching 24/7 - waiting for a moon at 14.00x or above'
     },
 
-    green: {
-      gateClosed: false,  // closed after a green commit; opens only on a red < 2.00x
-      armed: false,       // a green triggered the pending next-round commit
-      trigger: null
-    },
     triggerRules: [],
 
     lastMoon: null,
@@ -156,7 +138,7 @@
     return positioned.map(p => p.mult);
   }
 
-  // Return to plain watching (clears the pending commit, keeps the green gate).
+  // Return to plain moon watching (clears any pending commit).
   function resetSignal(reason) {
     const b = window.__CRASH_BOT__;
     b.signal.moon = null;
@@ -165,7 +147,6 @@
     b.signal.armedAt = 0;
     b.signal.trigger = null;
     b.patternMatched = false;
-    b.green.armed = false;
     b.triggerRules = [];
     b.readyToExecuteNextRound = false;
     b.readyToBetNextRound = false;
@@ -173,7 +154,7 @@
     if (reason) b.signal.lastEvent = reason;
   }
 
-  // Arm the commit for the very next round after a moon and/or a green.
+  // Arm the commit for the very next round after the moon.
   function armCommit(reason, rules) {
     const b = window.__CRASH_BOT__;
     b.patternMatched = true;
@@ -185,7 +166,6 @@
     b.signal.trigger = {
       moon: b.signal.moon,
       prev: b.signal.prevBeforeMoon,
-      green: b.green.trigger,
       rules: b.triggerRules.slice()
     };
     b.phase = 'armed';
@@ -207,58 +187,30 @@
 
     b.lastSettledRound = mult;
 
-    // A red round (below 2.00x) re-arms the green rule.
-    if (isRed(mult)) {
-      b.green.gateClosed = false;
-      logEvent('green_gate_opened', { mult });
-    }
-
     // This new pill is the settlement of our own commit round.
     if (b.queuedOrderActive || b.queuedBetActive) {
       settleOrder(mult);
-      resetSignal(`Commit settled at ${fmt(mult)} - watching for the next trigger`);
+      resetSignal(`Commit settled at ${fmt(mult)} - watching for the next moon`);
       return;
     }
 
     // Armed but no order ever went out: the commit round was unreadable.
-    // A green gate stays closed because the attempt was used up.
     if (b.readyToExecuteNextRound || b.readyToBetNextRound) {
       logEvent('missing_data_skip', { reason: 'Armed commit round resolved without a placed order' });
-      resetSignal('Missing/unreadable commit round - watching for a fresh trigger');
+      resetSignal('Missing/unreadable commit round - watching for a fresh moon');
       return;
     }
 
-    const moon = isMoon(mult);
-    const green = isGreen(mult) && !b.green.gateClosed;
-
-    if (green) {
-      b.green.gateClosed = true;
-      b.green.armed = true;
-      b.green.trigger = mult;
-      logEvent('green_trigger', { mult, gateClosed: true });
-    } else if (isGreen(mult)) {
-      logEvent('green_skipped_no_red', { mult, gateClosed: true });
-    }
-
-    if (moon || green) {
-      if (moon) {
-        b.lastMoon = mult;
-        b.signal.moon = mult;
-        b.signal.prevBeforeMoon = b.history[1] !== undefined ? b.history[1] : null;
-      }
-      const rules = [];
-      if (moon) rules.push('MOON');
-      if (green) rules.push('GREEN_3.00_3.99');
-      const parts = [];
-      if (moon) parts.push(`Moon ${fmt(mult)}`);
-      if (green) parts.push(`Green ${fmt(mult)}`);
-      armCommit(`${parts.join(' + ')} - committing the next round`, rules);
+    // Every settled round at or above 14.00x commits on the very next round.
+    if (isMoon(mult)) {
+      b.lastMoon = mult;
+      b.signal.moon = mult;
+      b.signal.prevBeforeMoon = b.history[1] !== undefined ? b.history[1] : null;
+      armCommit(`Moon ${fmt(mult)} - committing the next round`, ['MOON']);
       return;
     }
 
-    b.signal.lastEvent = isGreen(mult)
-      ? `Green ${fmt(mult)} skipped - waiting for a red below 2.00x`
-      : `Watching - ${fmt(mult)} is neither a moon (14.00x+) nor a green (3.00-3.99x)`;
+    b.signal.lastEvent = `Watching - ${fmt(mult)} is not a moon (need 14.00x or above)`;
   }
 
   // Emergency Abort: click Cancel on a queued order, zero the stake.
@@ -373,7 +325,6 @@
       b.phase = 'queued';
       b.readyToExecuteNextRound = false;
       b.readyToBetNextRound = false;
-      b.green.armed = false;
       logEvent('order_placed', {
         cashout: CASHOUT,
         stake: b.lastStake,
@@ -476,20 +427,16 @@
       ? '<b style="color:#3fb950;">ARMED - commit next round</b>'
       : (b.queuedOrderActive || b.queuedBetActive)
         ? '<b style="color:#58a6ff;">COMMIT QUEUED</b>'
-        : '<b style="color:#7ee787;">WATCHING for a trigger</b>';
-
-    const gateLine = b.green.gateClosed
-      ? '<b style="color:#d29922;">CLOSED - waiting for a red below 2.00×</b>'
-      : '<b style="color:#3fb950;">OPEN - next 3.00-3.99x commits</b>';
+        : '<b style="color:#7ee787;">WATCHING for a moon</b>';
 
     const last3Line = last3.length
-      ? last3.map(m => `<span style="color:${isMoon(m) ? '#3fb950' : isGreen(m) ? '#58a6ff' : isRed(m) ? '#f85149' : '#8b949e'}">${m.toFixed(2)}×</span>`).join('  ')
+      ? last3.map(m => `<span style="color:${isMoon(m) ? '#3fb950' : '#8b949e'}">${m.toFixed(2)}×</span>`).join('  ')
       : '<span style="color:#8b949e;">n/a</span>';
 
     const isQueued = b.queuedOrderActive || b.queuedBetActive;
 
-    // Both recorders are read-only and share these tapes with the engine HUD.
-    // They may live in another tab; localStorage is shared across the origin.
+    // The moon recorder is read-only and shares its tape with this HUD.
+    // It may live in another tab; localStorage is shared across the origin.
     function readTape(key) {
       try {
         const arr = JSON.parse(localStorage.getItem(key) || '[]');
@@ -497,16 +444,12 @@
       } catch (e) { return []; }
     }
     const moonTape = readTape('__commit_rule_tape_v1');
-    const greenTape = readTape('__green_rule_tape_v1');
     const moonCommits = moonTape.filter(r => r.commitRound).length;
     const moonWins = moonTape.filter(r => r.commitRound && r.win === true).length;
-    const greenCommits = greenTape.filter(r => r.commitRound).length;
-    const greenWins = greenTape.filter(r => r.commitRound && r.win === true).length;
-    const greenSkips = greenTape.filter(r => r.greenSkipped).length;
 
     panel.innerHTML = `
       <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px; border-bottom:1px solid #2a3540; padding-bottom:6px;">
-        <div style="font-weight:bold; font-size:12px; color:#58a6ff;">MOON ≥14.00× OR GREEN 3.00-3.99× → COMMIT NEXT ROUND (${CASHOUT}×)</div>
+        <div style="font-weight:bold; font-size:12px; color:#58a6ff;">MOON ≥14.00× → COMMIT NEXT ROUND (${CASHOUT}×)</div>
         <div style="color:#7ee787; font-weight:bold;">24/7 HUNTING</div>
       </div>
 
@@ -519,18 +462,16 @@
       </div>
 
       <div style="margin-bottom:8px; background:#161b22; padding:6px 8px; border-radius:6px;">
-        <div style="color:#8b949e; font-size:10px; margin-bottom:4px;">TRIGGERS: moon ≥14.00× (any round before) · green 3.00-3.99× (gate needs red &lt;2.00×)</div>
+        <div style="color:#8b949e; font-size:10px; margin-bottom:4px;">MOON WATCH: ≥14.00×, commits the very next round</div>
         <div style="font-size:11px;">Moon: ${moonLine}</div>
-        <div style="font-size:11px; margin-top:2px;">Green gate: ${gateLine}${b.green.trigger !== null ? ` (last ${fmt(b.green.trigger)})` : ''}</div>
         <div style="font-size:11px; margin-top:2px;">State: ${stateLine}</div>
         <div style="font-size:11px; margin-top:4px;">Recent: ${last3Line}</div>
         <div style="margin-top:5px; font-size:10px;">${badge}</div>
       </div>
 
       <div style="margin-bottom:8px; background:#161b22; padding:6px 8px; border-radius:6px;">
-        <div style="color:#8b949e; font-size:10px; margin-bottom:2px;">SHARED RECORDER TAPES</div>
-        <div style="font-size:11px; color:#58a6ff;">Moon: ${moonTape.length} rounds · ${moonCommits} commits · ${moonWins} wins</div>
-        <div style="font-size:11px; margin-top:2px; color:#58a6ff;">Green: ${greenTape.length} rounds · ${greenCommits} commits · ${greenWins} wins · ${greenSkips} skipped</div>
+        <div style="color:#8b949e; font-size:10px; margin-bottom:2px;">MOON RECORDER TAPE</div>
+        <div style="font-size:11px; color:#58a6ff;">${moonTape.length} rounds · ${moonCommits} commits · ${moonWins} wins</div>
       </div>
 
       <div style="margin-bottom:8px; background:#161b22; padding:6px 8px; border-radius:6px;">
@@ -567,5 +508,5 @@
     }
   }, 100);
 
-  return `24/7 Moon >=14.00x + Green 3.00-3.99x -> Commit Next Round @ ${CASHOUT}x & Lag Sentinel Active!`;
+  return `24/7 Moon (>=14.00x) -> Commit Next Round @ ${CASHOUT}x & Lag Sentinel Active!`;
 })();

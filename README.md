@@ -18,7 +18,6 @@ An autonomous, client-side browser automation engine for BC.Game Crash executing
   * A moon that lands **on the commit round itself** is already cashed at `1.02×` and is never a second trigger.
   * Moons below `14.00×` do nothing.
   * On startup, watching **always begins from zero** — existing history is ignored.
-* **The Green Signal (additive)**: any settled round from **`3.00×` through `3.99×`** also commits on the very next round, at the same `1.02×` all-in. After a green commit, further greens are **skipped** until a **red** round (any multiplier below `2.00×`) settles. A skipped green does not consume the gate; a cancelled commit keeps it closed. Moon and green are independent — if both target the same round, one bet is placed and logged under both.
 * **Capital Compounding**: 100% All-In of the liquid active balance detected on screen.
 * **24/7 Continuous Hunting**: Scans and executes continuously 24/7 with no hourly cap or idle window.
 * **Pre-Flight Lag & Motion Sentinel**:
@@ -59,7 +58,7 @@ This is the fastest way to run the bot without installing anything.
    * Look at the bottom-right corner of your browser screen.
    * You will see a dark floating HUD card titled:
      ```text
-     MOON ≥14.00× OR GREEN 3.00-3.99× → COMMIT NEXT ROUND (1.02×)       24/7 HUNTING
+     MOON ≥14.00× → COMMIT NEXT ROUND (1.02×)       24/7 HUNTING
      ```
    * As long as this HUD is visible, the bot is actively scanning rounds.
 7. **How to Stop the Bot**:
@@ -101,7 +100,7 @@ When the bot is running, the on-screen dashboard provides live feedback:
 
 | HUD Section | What It Displays | What It Means |
 | :--- | :--- | :--- |
-| **Header** | `MOON ≥14.00× OR GREEN 3.00-3.99× → COMMIT NEXT ROUND (1.02×)` | The active strategy, cashout target, and `24/7 HUNTING` cadence. |
+| **Header** | `MOON ≥14.00× → COMMIT NEXT ROUND (1.02×)` | The active strategy, cashout target, and `24/7 HUNTING` cadence. |
 | **Capital & Pre-stage** | Current detected balance (`100%`) | The amount staged into the capital input. |
 | **Moon Watch** | Last moon + `State` + recent multipliers | Shows the moon, the round before it, and whether the bot is armed for the next round or watching. |
 | **Lag Sentinel** | `🟢 Smooth (60 FPS)` | Connection and graphics are smooth and safe for execution. |

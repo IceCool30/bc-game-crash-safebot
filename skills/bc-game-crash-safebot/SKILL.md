@@ -42,7 +42,7 @@ description: Autonomous BC.Game Crash engine executing the 24/7 Moon (≥14.00x)
 > ### Step 3: Verify and Confirm Active Hunting
 > * Call `preview_evaluate` with expression `document.getElementById('__crash_bot_panel')?.innerText` to verify that the floating HUD card mounted.
 > * Verify that the HUD confirms:
->   * `MOON ≥14.00× OR GREEN 3.00-3.99× → COMMIT NEXT ROUND (1.02×)`
+>   * `MOON ≥14.00× → COMMIT NEXT ROUND (1.02×)`
 >   * `24/7 HUNTING`
 >   * `Phase: HUNTING`
 >   * Smooth frame rate (`🟢 Smooth`)
@@ -61,7 +61,6 @@ The engine executes an aggressive compounding model anchored by high mathematica
    * A moon landing **on the commit round itself** is already cashed at `1.02×` and is never a second trigger.
    * Moons below `14.00×` do nothing.
    * Watching always starts from zero; an unreadable commit round aborts the trade and waits for a fresh moon.
-3. **The Green Signal (additive)**: any settled round from **`3.00×` through `3.99×`** also commits on the very next round at `1.02×` all-in. After a green commit, further greens are skipped until a **red** round (any multiplier below `2.00×`) settles. Skipped greens do not consume the gate; cancelled commits keep it closed. Moon and green are independent; one bet if both target the same round.
 3. **24/7 Continuous Hunting**: Scans and executes continuously 24/7 with no hourly cap or idle window.
 4. **Pre-Flight Lag & Motion Sentinel**:
    * Measures `requestAnimationFrame` frame deltas in real time.
@@ -125,7 +124,7 @@ If the system or browser restarted:
 1. Open BC.Game Crash tab: `preview_open` with `url: "https://bc.game/game/crash"`, `profileId: "default"`.
 2. Evaluate `crash-agent/src/in-page-engine.js` into the tab via `preview_evaluate`.
 3. Verify that the HUD mounts on the lower right showing:
-   * `MOON ≥14.00× OR GREEN 3.00-3.99× → COMMIT NEXT ROUND (1.02×)`
+   * `MOON ≥14.00× → COMMIT NEXT ROUND (1.02×)`
    * `24/7 HUNTING`
    * `🟢 Smooth (60 FPS)`
    * `Phase: HUNTING`
@@ -176,7 +175,7 @@ If the server or system restarted:
 1. Check tab with `preview_status`.
 2. Open BC.Game Crash tab: `https://bc.game/game/crash`.
 3. Evaluate `crash-agent/src/in-page-engine.js` into active tab.
-4. Confirm `#__crash_bot_panel` mounts and reports `MOON ≥14.00× OR GREEN 3.00-3.99× → COMMIT NEXT ROUND (1.02×)` and `24/7 HUNTING`.
+4. Confirm `#__crash_bot_panel` mounts and reports `MOON ≥14.00× → COMMIT NEXT ROUND (1.02×)` and `24/7 HUNTING`.
 ```
 
 ### File 2: `PROJECT_CORE.md`

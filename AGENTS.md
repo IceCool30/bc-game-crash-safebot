@@ -5,7 +5,7 @@
 
 ## 1. Strict Immutability Rule
 Every AI agent operating in this repository is strictly barred from modifying, rewriting, loosening, or altering:
-1. The **`1.02×`** Auto Cash Out multiplier.
+1. The **`1.05×`** Auto Cash Out multiplier.
 2. The **100% All-In** capital allocation rule.
 3. The **24/7 Continuous Hunting Cadence**: no hourly cap, no WAT alignment, and no idle window; scans and executes 24/7.
 4. The **Moon → Next-Round Commit Pattern** (the only trigger):
@@ -13,7 +13,7 @@ Every AI agent operating in this repository is strictly barred from modifying, r
    - **The very next round after the moon is the commit round** — there is no skip round.
    - The round **before** the moon is not inspected: there is no weak-prefix veto.
    - There is **no quiet window** after a commit: the next moon at or above `14.00×` triggers again.
-   - A moon that lands **on the commit round itself** settles the order (already cashed at `1.02×`) and is **never** a second trigger.
+   - A moon that lands **on the commit round itself** settles the order (already cashed at `1.05×`) and is **never** a second trigger.
    - Moons below `14.00×` do nothing.
    - The old two-round range pattern (`1.30–1.85` / `1.50–1.99`) is **removed** and no longer applies.
    - Startup / reload: watching **always begins from zero**; pre-existing pills are ignored.
@@ -37,4 +37,4 @@ If the server or system restarted:
 1. Check tab with `preview_status`.
 2. Open BC.Game Crash tab: `https://bc.game/game/crash`.
 3. Evaluate `crash-agent/src/in-page-engine.js` into active tab.
-4. Confirm `#__crash_bot_panel` (alias `window._crash_bot_panel`) mounts and reports `MOON ≥14.00× → COMMIT NEXT ROUND (1.02×)` and `24/7 HUNTING`.
+4. Confirm `#__crash_bot_panel` (alias `window._crash_bot_panel`) mounts and reports `MOON ≥14.00× → COMMIT NEXT ROUND (1.05×)` and `24/7 HUNTING`.

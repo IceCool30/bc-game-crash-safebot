@@ -14,7 +14,7 @@
 //          the commit round itself is never a trigger.
 //    - Startup: watching ALWAYS begins from zero; pre-existing pills ignored.
 // 2. Execution Parameters:
-//    - Auto Cash Out: Hardcoded 1.05x
+//    - Auto Cash Out: Hardcoded 1.02x
 //    - Stake: 100% All-In available balance (Just-In-Time allocation)
 // 3. Cadence: Continuous 24/7 hunting (no hourly cap or idle window).
 // 4. Pre-Flight Lag & Motion Sentinel:
@@ -39,7 +39,7 @@
   const prevLogs = window.__CRASH_BOT__?.logs || [];
   const prevHistory = window.__CRASH_BOT__?.history || [];
 
-  const CASHOUT = 1.05;
+  const CASHOUT = 1.02;
   const MOON_MIN = 10.00;
   const WEAK_MAX = 1.10;
   const COOLDOWN_ROUNDS = 3;
@@ -347,8 +347,8 @@
       const amountInput = inputs[0];
       const cashoutInput = inputs[1];
 
-      if (cashoutInput.value !== '1.05') {
-        cashoutInput.value = '1.05';
+      if (cashoutInput.value !== '1.02') {
+        cashoutInput.value = '1.02';
         cashoutInput.dispatchEvent(new Event('input', { bubbles: true }));
         cashoutInput.dispatchEvent(new Event('change', { bubbles: true }));
       }
@@ -393,7 +393,7 @@
 
     if (actionBtn && !actionBtn.disabled) {
       b.lastStake = b.liveBalance;
-      console.log(`[Crash Bot] COMMITTING ALL-IN @ 1.05x. Reason: ${b.lastTriggerReason}`);
+      console.log(`[Crash Bot] COMMITTING ALL-IN @ 1.02x. Reason: ${b.lastTriggerReason}`);
       actionBtn.click();
       b.queuedOrderActive = true;
       b.queuedBetActive = true;
@@ -401,7 +401,7 @@
       b.readyToExecuteNextRound = false;
       b.readyToBetNextRound = false;
       logEvent('order_placed', {
-        cashout: 1.05,
+        cashout: 1.02,
         stake: b.lastStake,
         reason: b.lastTriggerReason,
         trigger: b.signal.trigger
@@ -414,7 +414,7 @@
 
   function settleOrder(mult) {
     const b = window.__CRASH_BOT__;
-    const won = mult >= 1.05;
+    const won = mult >= 1.02;
     const stake = b.lastStake || b.liveBalance;
     const pnl = won ? stake * 0.05 : -stake;
     b.phase = 'settled';
@@ -422,7 +422,7 @@
     b.queuedBetActive = false;
     b.lastStake = 0;
     logEvent('order_settled', { targetMult: mult, won, pnl });
-    console.log(`[Crash Bot] ORDER SETTLED at ${mult.toFixed(2)}x -> ${won ? 'WIN (+5%)' : 'LOSS'}. Resuming hunting.`);
+    console.log(`[Crash Bot] ORDER SETTLED at ${mult.toFixed(2)}x -> ${won ? 'WIN (+2%)' : 'LOSS'}. Resuming hunting.`);
     zeroAmountInput();
   }
 
@@ -515,7 +515,7 @@
 
     panel.innerHTML = `
       <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px; border-bottom:1px solid #2a3540; padding-bottom:6px;">
-        <div style="font-weight:bold; font-size:12px; color:#58a6ff;">MOON ≥10.00× → SKIP → COMMIT (1.05×)</div>
+        <div style="font-weight:bold; font-size:12px; color:#58a6ff;">MOON ≥10.00× → SKIP → COMMIT (1.02×)</div>
         <div style="color:#7ee787; font-weight:bold;">24/7 HUNTING</div>
       </div>
 
@@ -523,7 +523,7 @@
         <div style="color:#8b949e; font-size:10px;">CAPITAL & PRE-STAGE (ALL-IN)</div>
         <div style="display:flex; justify-content:space-between; margin-top:2px;">
           <span>NGN <b>${b.liveBalance.toFixed(2)}</b> (100%)</span>
-          <span style="color:#58a6ff; font-weight:bold;">Auto Cash: 1.05×</span>
+          <span style="color:#58a6ff; font-weight:bold;">Auto Cash: 1.02×</span>
         </div>
       </div>
 
@@ -569,5 +569,5 @@
     }
   }, 100);
 
-  return "24/7 Moon (>=10.00x) -> Skip -> Commit Protocol @ 1.05x & Lag Sentinel Active!";
+  return "24/7 Moon (>=10.00x) -> Skip -> Commit Protocol @ 1.02x & Lag Sentinel Active!";
 })();

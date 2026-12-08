@@ -14,7 +14,7 @@ The BC.Game Crash SafeBot is an autonomous, zero-token in-browser engine designe
 2. **Timing & Stagnation Traps**: Staking during unverified market phases without clear momentum signals.
 
 The engine executes the **24/7 Moon Skip-Commit Protocol**:
-* **The Mathematical Edge**: At **`1.05×`**, the baseline mathematical win probability of any individual round is **`94.29%`** ($99 / 105$).
+* **The Mathematical Edge**: At **`1.02×`**, the baseline mathematical win probability of any individual round is **`97.06%`** ($99 / 102$).
 * **The Moon Signal** (a *moon* is any settled round at or above **`10.00×`**):
   - **M1 — Trusted moon**: the round immediately before the moon was **above `1.10×`** → skip the next round, then commit on the round after that skip.
   - **M2 — Weak round before the moon**: the round immediately before the moon was **`1.10×` or below** → no commit; skip the next round and the would-be commit round, then resume watching.
@@ -31,7 +31,7 @@ The engine executes the **24/7 Moon Skip-Commit Protocol**:
 
 | Rule | Specification | Guardrail Enforcement |
 | :--- | :--- | :--- |
-| **Auto Cash Out** | **`1.05×`** | Hardcoded. Never increased for "extra profit" or reduced below 1.05x. |
+| **Auto Cash Out** | **`1.02×`** | Hardcoded. Never increased for "extra profit" or reduced below 1.02x. |
 | **Stake Allocation** | **100% All-In Compounding (Just-In-Time)** | Amount input is strictly zeroed (`0`) during hunting, populated with 100% balance when the range trigger arms, and wiped back to `0` immediately upon settlement. |
 | **Cadence Limit** | **24/7 Continuous Hunting** | Scans and executes 24/7 with no hourly cap or idle window. |
 | **Moon Trigger** | **Moon ≥ `10.00×`** | A moon with a round above `1.10×` before it: skip 1 round, then commit. A moon after a `≤ 1.10×` round: sit out 2 rounds, no bet. |
@@ -80,7 +80,7 @@ flowchart TD
     LagCheck -- "Lag Spike / Stutter (dt > 200ms)" --> LagHold["⚠️ HOLD (LAG DETECTED)<br/>Stake = 0, Waiting for Smooth Flight"]
     LagHold --> LagCheck
     
-    LagCheck -- "Smooth Flight (60 FPS)" --> QueueBet["🚀 QUEUE ORDER (Next Round)<br/>100% All-In @ 1.05x Auto Cash Out"]
+    LagCheck -- "Smooth Flight (60 FPS)" --> QueueBet["🚀 QUEUE ORDER (Next Round)<br/>100% All-In @ 1.02x Auto Cash Out"]
     
     QueueBet --> CountdownWindow{"Countdown Window (6.0s ➔ 0.0s)"}
     
@@ -89,10 +89,10 @@ flowchart TD
     CountdownWindow -- "No settlement within 90s" --> Abort
     Abort --> Hunt
     
-    CountdownWindow -- "Round Launches Cleanly" --> Flight["🛸 Round In Flight<br/>Waiting for Auto Cash Out @ 1.05x"]
+    CountdownWindow -- "Round Launches Cleanly" --> Flight["🛸 Round In Flight<br/>Waiting for Auto Cash Out @ 1.02x"]
     
-    Flight -- "Multiplier >= 1.05x" --> Win["🏆 WIN (+5% Compounding)<br/>3 quiet rounds, then watch"]
-    Flight -- "Instant Bust < 1.05x" --> Loss["💥 LOSS<br/>3 quiet rounds, then watch"]
+    Flight -- "Multiplier >= 1.02x" --> Win["🏆 WIN (+2% Compounding)<br/>3 quiet rounds, then watch"]
+    Flight -- "Instant Bust < 1.02x" --> Loss["💥 LOSS<br/>3 quiet rounds, then watch"]
     
     Win --> Quiet["😴 QUIET 3 rounds<br/>moons ignored"]
     Loss --> Quiet
@@ -107,4 +107,4 @@ flowchart TD
 * **Disaster Recovery**:
   1. Open BC.Game Crash tab: `https://bc.game/game/crash`.
   2. Inject `crash-agent/src/in-page-engine.js` via `preview_evaluate`.
-  3. Confirm `#__crash_bot_panel` mounts and displays `MOON ≥10.00× → SKIP → COMMIT (1.05×)` and `24/7 HUNTING`.
+  3. Confirm `#__crash_bot_panel` mounts and displays `MOON ≥10.00× → SKIP → COMMIT (1.02×)` and `24/7 HUNTING`.

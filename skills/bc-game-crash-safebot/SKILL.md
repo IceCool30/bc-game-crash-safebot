@@ -1,13 +1,13 @@
 ---
 name: bc-game-crash-safebot
-description: Autonomous BC.Game Crash engine executing the 24/7 Moon (≥10.00x) Skip-Commit protocol at 1.02x, with in-page animation frame lag detection, emergency queued order abort, and zero-token DOM operations. Automatically scaffolds the workspace (AGENTS.md, PROJECT_CORE.md, engine scripts), inspects the browser, injects the in-page engine, and confirms active hunting immediately upon skill invocation, even without any user prompt.
+description: Autonomous BC.Game Crash engine executing the 24/7 Moon (≥14.00x) Commit-Next-Round protocol at 1.02x, with in-page animation frame lag detection, emergency queued order abort, and zero-token DOM operations. Automatically scaffolds the workspace (AGENTS.md, PROJECT_CORE.md, engine scripts), inspects the browser, injects the in-page engine, and confirms active hunting immediately upon skill invocation, even without any user prompt.
 ---
 
-# BC.Game Crash SafeBot: 24/7 Moon Skip-Commit Protocol
+# BC.Game Crash SafeBot: 24/7 Moon → Next-Round Commit Protocol
 
 > [!CAUTION]
 > **CRITICAL ARCHITECTURAL DIRECTIVE FOR ALL AGENTS**
-> Every AI agent operating in this project is strictly barred from modifying the `1.02×` cashout target, the 100% All-In stake allocation, the `Moon ≥ 10.00× → Skip → Commit` pattern, the 24/7 cadence, the lag motion sentinel, or the emergency queued order cancellation engine. Only the human user has authority to order alterations.
+> Every AI agent operating in this project is strictly barred from modifying the `1.02×` cashout target, the 100% All-In stake allocation, the `Moon ≥ 14.00× → Commit Next Round` pattern, the 24/7 cadence, the lag motion sentinel, or the emergency queued order cancellation engine. Only the human user has authority to order alterations.
 
 ---
 
@@ -42,7 +42,7 @@ description: Autonomous BC.Game Crash engine executing the 24/7 Moon (≥10.00x)
 > ### Step 3: Verify and Confirm Active Hunting
 > * Call `preview_evaluate` with expression `document.getElementById('__crash_bot_panel')?.innerText` to verify that the floating HUD card mounted.
 > * Verify that the HUD confirms:
->   * `MOON ≥10.00× → SKIP → COMMIT (1.02×)`
+>   * `MOON ≥14.00× → COMMIT NEXT ROUND (1.02×)`
 >   * `24/7 HUNTING`
 >   * `Phase: HUNTING`
 >   * Smooth frame rate (`🟢 Smooth`)
@@ -54,12 +54,13 @@ description: Autonomous BC.Game Crash engine executing the 24/7 Moon (≥10.00x)
 
 The engine executes an aggressive compounding model anchored by high mathematical win rates and real-time network/motion protection:
 1. **The Target Multiplier**: **`1.02×`** Auto Cash Out (baseline win probability $\approx 97.06\\%$).
-2. **The Moon Signal** (a *moon* is any settled round at or above **`10.00×`**, no upper bound):
-   * **M1 — Trusted moon**: the round immediately before the moon was **above `1.10×`** → skip the next round, then commit on the round after that skip.
-   * **M2 — Weak round before the moon**: the round immediately before the moon was **`1.10×` or below** → no commit; skip the next round and the would-be commit round, then resume watching.
-   * **M3 — Moon after a moon**: if the round immediately after a moon is itself a moon → cancel the trade and resume watching on the next round.
-   * **M4 — Quiet window after a commit**: the next **3 rounds** after a commit are quiet; moons inside them are ignored and watching resumes on the 4th round. A moon on the commit round itself is never a trigger.
-   * Watching always starts from zero; unreadable rounds abort the trade and wait for a fresh moon.
+2. **The Moon Signal** (a *moon* is any settled round at or above **`14.00×`**, no upper bound):
+   * **The very next round is the commit round** — no skip round, no waiting.
+   * **No weak-prefix veto**: the round before the moon is not inspected.
+   * **No quiet window**: the next moon at or above `14.00×` triggers again immediately.
+   * A moon landing **on the commit round itself** is already cashed at `1.02×` and is never a second trigger.
+   * Moons below `14.00×` do nothing.
+   * Watching always starts from zero; an unreadable commit round aborts the trade and waits for a fresh moon.
 3. **24/7 Continuous Hunting**: Scans and executes continuously 24/7 with no hourly cap or idle window.
 4. **Pre-Flight Lag & Motion Sentinel**:
    * Measures `requestAnimationFrame` frame deltas in real time.
@@ -78,10 +79,10 @@ The engine executes an aggressive compounding model anchored by high mathematica
 | **Auto Cash Out** | **`1.02×`** | Hardcoded into the execution panel. |
 | **Stake Allocation** | **100% All-In** | Available balance extracted from `.rr-mask` and pre-staged continuously. |
 | **Cadence** | **24/7 Continuous Hunting** | Scans and executes 24/7 with no hourly cap or idle window. |
-| **Moon Trigger** | **Moon ≥ `10.00×`** | M1: round before the moon above `1.10×` → skip 1 round, then commit. M2: round before the moon `≤ 1.10×` → skip 2 rounds, no bet. |
-| **Moon After Moon** | **M3 Cancellation** | If the round right after a moon is also a moon, the trade is cancelled and watching resumes next round. |
-| **Post-Commit Quiet** | **3 quiet rounds** | After a commit round, moons are ignored for 3 rounds; watching resumes on the 4th. |
-| **Execution Point** | **Round after the post-moon skip** | Clicks `Next Round` / primary action button for the round immediately following the skipped round. |
+| **Moon Trigger** | **Moon ≥ `14.00×`** | Every moon commits on the very next round; the round before it is not inspected. |
+| **Moon After Moon** | **Not a separate rule** | A moon on the commit round settles the order at `1.02×` and does not re-trigger. |
+| **Post-Commit Quiet** | **None** | No quiet window; the next moon at or above `14.00×` triggers immediately. |
+| **Execution Point** | **The round immediately after the moon** | Clicks `Next Round` / primary action button for the first round after the moon settles. |
 | **Lag Detection** | **Animation Frame Delta Monitor** | `requestAnimationFrame` tracking. Halts if $\Delta t > 200\text{ms}$. |
 | **Emergency Abort** | **Instant Queued Order Cancel** | Clicks `Cancel` before round start if jitter spikes or the trade is cancelled. |
 
@@ -92,34 +93,27 @@ The engine executes an aggressive compounding model anchored by high mathematica
 ```mermaid
 flowchart TD
     Hunt["🔍 Phase: WATCHING<br/>starts from 0"] --> Check{"New settled round"}
-    Check -- "Moon ≥ 10.00x, round before it > 1.10x" --> Skip1["⏭️ SKIP 1 round"]
-    Check -- "Moon ≥ 10.00x, round before it ≤ 1.10x" --> Skip2["⏭️ SKIP 2 rounds<br/>no bet, then watch again"]
-    Check -- "Not a moon" --> Hunt
+    Check -- "Not a moon (below 14.00x)" --> Hunt
+    Check -- "Moon ≥ 14.00x (round before it is irrelevant)" --> LagCheck{"Lag Sentinel Check<br/>Smooth Frame Rate?"}
 
-    Skip1 --> Check2{"Next round is a moon?"}
-    Check2 -- "Yes (M3)" --> Cancel["🚫 TRADE CANCELLED<br/>watch again next round"] --> Hunt
-    Check2 -- "No" --> LagCheck{"Lag Sentinel Check<br/>Smooth Frame Rate for 3s?"}
-    Skip2 --> Hunt
-    
     LagCheck -- "Lag Spike / Stutter (dt > 200ms)" --> LagHold["⚠️ HOLD (LAG DETECTED)<br/>Stake = 0, Waiting for Smooth Flight"]
     LagHold --> LagCheck
-    
-    LagCheck -- "Smooth Flight (60 FPS)" --> QueueBet["🚀 QUEUE ORDER (Next Round)<br/>100% All-In @ 1.02x Auto Cash Out"]
-    
+
+    LagCheck -- "Smooth Flight (60 FPS)" --> QueueBet["🚀 COMMIT THE VERY NEXT ROUND<br/>100% All-In @ 1.02x Auto Cash Out"]
+
     QueueBet --> CountdownWindow{"Countdown Window (6.0s ➔ 0.0s)"}
-    
+
     CountdownWindow -- "Lag Spike Detected" --> Abort["🚨 EMERGENCY CANCEL<br/>Click Cancel, Zero Stake, Hold"]
     CountdownWindow -- "Trade Cancelled" --> Abort
     Abort --> Hunt
-    
+
     CountdownWindow -- "Round Launches Cleanly" --> Flight["🛸 Round In Flight<br/>Waiting for Auto Cash Out @ 1.02x"]
-    
-    Flight -- "Multiplier >= 1.02x" --> Win["🏆 WIN (+2% Compounding)<br/>3 quiet rounds, then watch"]
-    Flight -- "Instant Bust < 1.02x" --> Loss["💥 LOSS<br/>3 quiet rounds, then watch"]
-    
-    Win --> Quiet["😴 QUIET 3 rounds<br/>moons ignored"]
-    Loss --> Quiet
-    Quiet --> Hunt
+
+    Flight -- "Multiplier >= 1.02x" --> Win["🏆 WIN (+2% Compounding)<br/>back to watching"]
+    Flight -- "Instant Bust < 1.02x" --> Loss["💥 LOSS<br/>back to watching"]
+
+    Win --> Hunt
+    Loss --> Hunt
 ```
 
 ---
@@ -130,7 +124,7 @@ If the system or browser restarted:
 1. Open BC.Game Crash tab: `preview_open` with `url: "https://bc.game/game/crash"`, `profileId: "default"`.
 2. Evaluate `crash-agent/src/in-page-engine.js` into the tab via `preview_evaluate`.
 3. Verify that the HUD mounts on the lower right showing:
-   * `MOON ≥10.00× → SKIP → COMMIT (1.02×)`
+   * `MOON ≥14.00× → COMMIT NEXT ROUND (1.02×)`
    * `24/7 HUNTING`
    * `🟢 Smooth (60 FPS)`
    * `Phase: HUNTING`
@@ -153,14 +147,15 @@ Every AI agent operating in this repository is strictly barred from modifying, r
 1. The **`1.02×`** Auto Cash Out multiplier.
 2. The **100% All-In** capital allocation rule.
 3. The **24/7 Continuous Hunting Cadence**: no hourly cap, no WAT alignment, and no idle window; scans and executes 24/7.
-4. The **Moon Skip-Commit Pattern** (the only trigger):
-   - A **moon** is any settled round at or above `10.00×` (no upper bound).
-   - **M1 — Trusted moon**: the round immediately before the moon was above `1.10×` → skip the next round, then commit on the round after that skip.
-   - **M2 — Weak round before the moon**: the round immediately before the moon was `1.10×` or below → no commit; skip the next round and the would-be commit round, then resume watching.
-   - **M3 — Moon after a moon**: if the round immediately after a moon is itself a moon → cancel the trade and resume watching on the next round.
-   - **M4 — Quiet window after a commit**: after a commit round, the next 3 rounds are quiet — any moon in them is ignored — and watching resumes on the 4th round. A moon that lands on the commit round itself is never a trigger.
+4. The **Moon → Next-Round Commit Pattern** (the only trigger):
+   - A **moon** is any settled round at or above `14.00×` (no upper bound).
+   - **The very next round after the moon is the commit round** — there is no skip round.
+   - The round **before** the moon is not inspected: there is no weak-prefix veto.
+   - There is **no quiet window** after a commit: the next moon at or above `14.00×` triggers again.
+   - A moon that lands **on the commit round itself** settles the order (already cashed at `1.02×`) and is never a second trigger.
+   - Moons below `14.00×` do nothing.
    - The old two-round range pattern (`1.30–1.85` / `1.50–1.99`) is removed and no longer applies.
-   - Watching begins from zero on every injection; unreadable rounds cause a skip and a fresh moon is awaited.
+   - Watching begins from zero on every injection; an unreadable commit round cancels and awaits a fresh moon.
 5. The **Pre-Flight Lag & Motion Sentinel**:
    - Tracks live animation frame rate via `requestAnimationFrame`.
    - Any frame gap $\Delta t > 200\text{ms}$ halts order placement until 3 seconds of clean flight elapse.
@@ -180,7 +175,7 @@ If the server or system restarted:
 1. Check tab with `preview_status`.
 2. Open BC.Game Crash tab: `https://bc.game/game/crash`.
 3. Evaluate `crash-agent/src/in-page-engine.js` into active tab.
-4. Confirm `#__crash_bot_panel` mounts and reports `MOON ≥10.00× → SKIP → COMMIT (1.02×)` and `24/7 HUNTING`.
+4. Confirm `#__crash_bot_panel` mounts and reports `MOON ≥14.00× → COMMIT NEXT ROUND (1.02×)` and `24/7 HUNTING`.
 ```
 
 ### File 2: `PROJECT_CORE.md`

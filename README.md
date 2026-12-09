@@ -1,6 +1,6 @@
 # BC.Game Crash SafeBot (24/7 Moon → Next-Round Commit Protocol)
 
-An autonomous, client-side browser automation engine for BC.Game Crash executing an ultra-conservative **`1.02×`** compounding protocol, real-time animation-frame lag detection, and emergency fail-safe aborts.
+An autonomous, client-side browser automation engine for BC.Game Crash executing an ultra-conservative **`1.05×`** compounding protocol, real-time animation-frame lag detection, and emergency fail-safe aborts.
 
 > [!NOTE]
 > **No Developer Tools or Coding Experience Needed.**
@@ -10,12 +10,12 @@ An autonomous, client-side browser automation engine for BC.Game Crash executing
 
 ## 📖 How It Works
 
-* **The Cashout Target**: Hardcoded to **`1.02×`** Auto Cash Out (~97.06% baseline statistical win probability).
+* **The Cashout Target**: Hardcoded to **`1.05×`** Auto Cash Out (~94.29% baseline statistical win probability).
 * **The Moon Signal**: A *moon* is any settled round at **`14.00×` or above**.
   * **The very next round after the moon is the commit round** — no skip round, no waiting.
   * The round **before** the moon is not inspected: there is no weak-prefix veto.
   * There is **no quiet window** after a commit: the next moon at or above `14.00×` triggers again.
-  * A moon that lands **on the commit round itself** is already cashed at `1.02×` and is never a second trigger.
+  * A moon that lands **on the commit round itself** is already cashed at `1.05×` and is never a second trigger.
   * Moons below `14.00×` do nothing.
   * On startup, watching **always begins from zero** — existing history is ignored.
 * **Capital Compounding**: 100% All-In of the liquid active balance detected on screen.
@@ -58,7 +58,7 @@ This is the fastest way to run the bot without installing anything.
    * Look at the bottom-right corner of your browser screen.
    * You will see a dark floating HUD card titled:
      ```text
-     MOON ≥14.00× → COMMIT NEXT ROUND (1.02×)       24/7 HUNTING
+     MOON ≥14.00× → COMMIT NEXT ROUND (1.05×)       24/7 HUNTING
      ```
    * As long as this HUD is visible, the bot is actively scanning rounds.
 7. **How to Stop the Bot**:
@@ -78,10 +78,10 @@ If you do not want to open the console and paste code every time, you can have i
    * Replace whatever template text appears with the following header:
      ```javascript
      // ==UserScript==
-     // @name         BC.Game Crash SafeBot (Moon ≥14.00x → Commit Next Round @ 1.02x)
+     // @name         BC.Game Crash SafeBot (Moon ≥14.00x → Commit Next Round @ 1.05x)
      // @namespace    https://bc.game/
      // @version      1.1
-     // @description  Autonomous moon commit-next-round SafeBot for BC.Game Crash at 1.02x
+     // @description  Autonomous moon commit-next-round SafeBot for BC.Game Crash at 1.05x
      // @match        https://bc.game/game/crash*
      // @grant        none
      // ==/UserScript==
@@ -100,7 +100,7 @@ When the bot is running, the on-screen dashboard provides live feedback:
 
 | HUD Section | What It Displays | What It Means |
 | :--- | :--- | :--- |
-| **Header** | `MOON ≥14.00× → COMMIT NEXT ROUND (1.02×)` | The active strategy, cashout target, and `24/7 HUNTING` cadence. |
+| **Header** | `MOON ≥14.00× → COMMIT NEXT ROUND (1.05×)` | The active strategy, cashout target, and `24/7 HUNTING` cadence. |
 | **Capital & Pre-stage** | Current detected balance (`100%`) | The amount staged into the capital input. |
 | **Moon Watch** | Last moon + `State` + recent multipliers | Shows the moon, the round before it, and whether the bot is armed for the next round or watching. |
 | **Lag Sentinel** | `🟢 Smooth (60 FPS)` | Connection and graphics are smooth and safe for execution. |

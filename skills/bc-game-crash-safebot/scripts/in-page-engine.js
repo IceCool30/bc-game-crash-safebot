@@ -36,7 +36,7 @@
   const prevLogs = window.__CRASH_BOT__?.logs || [];
   const prevHistory = window.__CRASH_BOT__?.history || [];
 
-  const CASHOUT = 1.02;
+  const CASHOUT = 1.05;
   const CASHOUT_STR = CASHOUT.toFixed(2);
   const MOON_MIN = 14.00;
   const MISSING_DATA_MS = 90000;

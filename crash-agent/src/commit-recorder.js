@@ -12,7 +12,7 @@
 
   const KEY = '__commit_rule_tape_v1';
   const MOON_MIN = 14.00;
-  const CASHOUT = 1.02;
+  const CASHOUT = 1.05;
   const MAX_ROUNDS = 5000;
 
   let rounds = [];

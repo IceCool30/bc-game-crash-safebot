@@ -1,0 +1,299 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>3-red commit ledger</title>
+<style>
+  :root { --border: #2a3540; --muted: #8b949e; --win: #3fb950; --grn: #58a6ff; }
+  * { box-sizing: border-box; }
+  body { margin: 0; padding: 0; font-family: var(--font-sans, system-ui, sans-serif); color: var(--foreground, #e6edf3); }
+  h1 { font-size: 20px; margin: 0 0 4px; }
+  h2 { font-size: 13px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted, #8b949e); margin: 26px 0 8px; }
+  p.sub { color: var(--muted, #8b949e); font-size: 13px; margin: 0 0 18px; max-width: 70ch; }
+  .kpis { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
+  .kpi { border: 1px solid var(--border, #2a3540); border-radius: 10px; padding: 12px 14px; }
+  .kpi .k { font-size: 11px; color: var(--muted, #8b949e); text-transform: uppercase; letter-spacing: .06em; }
+  .kpi .v { font-size: 22px; font-weight: 650; margin-top: 4px; }
+  .kpi .s { font-size: 11px; color: var(--muted, #8b949e); margin-top: 2px; }
+  .chart { display: flex; align-items: flex-end; gap: 14px; height: 190px; padding: 12px 8px 0; border: 1px solid var(--border, #2a3540); border-radius: 10px; }
+  .bargroup { flex: 1; display: flex; flex-direction: column; align-items: center; }
+  .bars { display: flex; align-items: flex-end; gap: 4px; height: 130px; }
+  .bar { width: 16px; border-radius: 3px 3px 0 0; }
+  .bar.win { background: var(--win, #3fb950); }
+  .bar.grn { background: var(--grn, #58a6ff); opacity: .85; }
+  .blabel { font-size: 11px; color: var(--muted, #8b949e); margin-top: 6px; }
+  .bnote { font-size: 10px; color: var(--muted, #8b949e); }
+  .legend { display: flex; gap: 16px; font-size: 11px; color: var(--muted, #8b949e); margin-top: 8px; }
+  .sw { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 5px; vertical-align: -1px; }
+  table { width: 100%; border-collapse: collapse; font-size: 12px; }
+  th { text-align: left; font-size: 10px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted, #8b949e); border-bottom: 1px solid var(--border, #2a3540); padding: 6px 8px; }
+  td { padding: 5px 8px; border-bottom: 1px solid color-mix(in srgb, var(--border, #2a3540) 55%, transparent); }
+  td.mono { font-family: var(--font-mono, ui-monospace, monospace); }
+  td.g, .green { color: var(--win, #3fb950); }
+  td.r { color: var(--muted, #8b949e); }
+  td.win { color: var(--win, #3fb950); font-weight: 650; }
+  td.loss { color: var(--destructive, #f85149); font-weight: 650; }
+  td.muted { color: var(--muted, #8b949e); }
+  .note { border: 1px solid var(--border, #2a3540); border-radius: 10px; padding: 12px 14px; font-size: 12.5px; color: var(--muted, #8b949e); margin-top: 10px; }
+  .note b { color: var(--foreground, #e6edf3); }
+</style></head>
+<body>
+  <h1>Three reds → which commit round was actually 100%?</h1>
+  <p class="sub">Every recorded round in <code>data/rounds.jsonl</code>, split into contiguous segments so no “consecutive” run crosses a collection gap. Green = ≥2.00×, red = &lt;2.00×. Commit modelled at 1.05× auto cash-out.</p>
+
+  <div class="kpis">
+    <div class="kpi"><div class="k">Rounds recorded</div><div class="v">363</div><div class="s">451-round span, 88 ids missing</div></div>
+    <div class="kpi"><div class="k">3-red triggers</div><div class="v">22</div><div class="s">runs of 3+ reds that completed</div></div>
+    <div class="kpi"><div class="k">+3 slot wins @1.05×</div><div class="v" style="color:var(--win,#3fb950)">22/22</div><div class="s">min 1.08× · 17/22 green</div></div>
+    <div class="kpi"><div class="k">Cells at 100%</div><div class="v">7 <span style="font-size:13px;color:var(--muted,#8b949e)">of 48</span></div><div class="s">permutation p = 0.66 → chance-consistent</div></div>
+  </div>
+
+  <h2>Win rate by how far you commit from the 3rd red</h2>
+  <div class="chart">
+      <div class="bargroup">
+        <div class="bars">
+          <div class="bar win" style="height:100.0px" title="20/22"></div>
+          <div class="bar grn" style="height:40.0px" title="8/22"></div>
+        </div>
+        <div class="blabel">+1</div>
+        <div class="bnote">91% / 36%</div>
+      </div>
+      <div class="bargroup">
+        <div class="bars">
+          <div class="bar win" style="height:105.0px" title="21/22"></div>
+          <div class="bar grn" style="height:65.0px" title="13/22"></div>
+        </div>
+        <div class="blabel">+2</div>
+        <div class="bnote">95% / 59%</div>
+      </div>
+      <div class="bargroup">
+        <div class="bars">
+          <div class="bar win" style="height:110.0px" title="22/22"></div>
+          <div class="bar grn" style="height:85.0px" title="17/22"></div>
+        </div>
+        <div class="blabel">+3</div>
+        <div class="bnote">100% / 77%</div>
+      </div>
+      <div class="bargroup">
+        <div class="bars">
+          <div class="bar win" style="height:99.5px" title="19/21"></div>
+          <div class="bar grn" style="height:31.4px" title="6/21"></div>
+        </div>
+        <div class="blabel">+4</div>
+        <div class="bnote">90% / 29%</div>
+      </div>
+      <div class="bargroup">
+        <div class="bars">
+          <div class="bar win" style="height:104.5px" title="19/20"></div>
+          <div class="bar grn" style="height:49.5px" title="9/20"></div>
+        </div>
+        <div class="blabel">+5</div>
+        <div class="bnote">95% / 45%</div>
+      </div>
+      <div class="bargroup">
+        <div class="bars">
+          <div class="bar win" style="height:110.0px" title="20/20"></div>
+          <div class="bar grn" style="height:38.5px" title="7/20"></div>
+        </div>
+        <div class="blabel">+6</div>
+        <div class="bnote">100% / 35%</div>
+      </div></div>
+  <div class="legend"><span><span class="sw" style="background:var(--win,#3fb950)"></span>win @ 1.05×</span><span><span class="sw" style="background:var(--grn,#58a6ff)"></span>green ≥2.00×</span></div>
+  <p class="sub" style="margin-top:8px">The +3 slot is the only one that cleaned every recorded trigger; +2 and +3 are the only slots that beat the 94.29% / 49.5% baselines.</p>
+
+  <h2>Every 3-red trigger, every round after it</h2>
+  <table>
+    <thead><tr><th>Trigger round</th><th>Run len</th><th>+1</th><th>+2</th><th>+3</th><th>+4</th><th>Bet round (+3)</th><th>Result</th><th>1/hour</th></tr></thead>
+    <tbody>
+        <tr>
+          <td class="mono">9818235</td>
+          <td>4</td>
+          <td class='r'>1.38×</td><td class='g'>5.47×</td><td class='g'>4.30×</td><td class='g'>15.49×</td>
+          <td class="mono">9818238</td>
+          <td class="win">WIN</td>
+          <td class="green">BET</td>
+        </tr>
+        <tr>
+          <td class="mono">9818250</td>
+          <td>3</td>
+          <td class='g'>2.50×</td><td class='r'>1.99×</td><td class='g'>2.15×</td><td class='r'>1.22×</td>
+          <td class="mono">9818253</td>
+          <td class="win">WIN</td>
+          <td class="muted">skipped</td>
+        </tr>
+        <tr>
+          <td class="mono">9818276</td>
+          <td>3</td>
+          <td class='g'>3.19×</td><td class='r'>1.01×</td><td class='r'>1.33×</td><td class='r'>1.71×</td>
+          <td class="mono">9818279</td>
+          <td class="win">WIN</td>
+          <td class="muted">skipped</td>
+        </tr>
+        <tr>
+          <td class="mono">9818280</td>
+          <td>4</td>
+          <td class='r'>1.12×</td><td class='g'>2.10×</td><td class='g'>6.86×</td><td class='g'>2.67×</td>
+          <td class="mono">9818283</td>
+          <td class="win">WIN</td>
+          <td class="muted">skipped</td>
+        </tr>
+        <tr>
+          <td class="mono">9818288</td>
+          <td>5</td>
+          <td class='r'>1.19×</td><td class='r'>1.70×</td><td class='g'>8.85×</td><td class='r'>1.12×</td>
+          <td class="mono">9818291</td>
+          <td class="win">WIN</td>
+          <td class="muted">skipped</td>
+        </tr>
+        <tr>
+          <td class="mono">9818300</td>
+          <td>9</td>
+          <td class='r'>1.14×</td><td class='r'>1.81×</td><td class='r'>1.08×</td><td class='r'>1.10×</td>
+          <td class="mono">9818303</td>
+          <td class="win">WIN</td>
+          <td class="muted">skipped</td>
+        </tr>
+        <tr>
+          <td class="mono">9818314</td>
+          <td>5</td>
+          <td class='r'>1.05×</td><td class='r'>1.28×</td><td class='g'>4.83×</td><td class='r'>1.41×</td>
+          <td class="mono">9818317</td>
+          <td class="win">WIN</td>
+          <td class="muted">skipped</td>
+        </tr>
+        <tr>
+          <td class="mono">9818322</td>
+          <td>4</td>
+          <td class='r'>1.33×</td><td class='g'>2.19×</td><td class='g'>4.50×</td><td class='r'>1.21×</td>
+          <td class="mono">9818325</td>
+          <td class="win">WIN</td>
+          <td class="muted">skipped</td>
+        </tr>
+        <tr>
+          <td class="mono">9818328</td>
+          <td>5</td>
+          <td class='r'>1.00×</td><td class='r'>1.12×</td><td class='g'>2.14×</td><td class='r'>1.18×</td>
+          <td class="mono">9818331</td>
+          <td class="win">WIN</td>
+          <td class="muted">skipped</td>
+        </tr>
+        <tr>
+          <td class="mono">9818334</td>
+          <td>3</td>
+          <td class='g'>2.98×</td><td class='g'>3.67×</td><td class='g'>4.07×</td><td class='g'>2.90×</td>
+          <td class="mono">9818337</td>
+          <td class="win">WIN</td>
+          <td class="muted">skipped</td>
+        </tr>
+        <tr>
+          <td class="mono">9818367</td>
+          <td>4</td>
+          <td class='r'>1.41×</td><td class='g'>2.36×</td><td class='g'>2.41×</td><td class='r'>1.85×</td>
+          <td class="mono">9818370</td>
+          <td class="win">WIN</td>
+          <td class="muted">skipped</td>
+        </tr>
+        <tr>
+          <td class="mono">9818405</td>
+          <td>3</td>
+          <td class='g'>2.39×</td><td class='r'>1.50×</td><td class='g'>2.18×</td><td class='r'>1.94×</td>
+          <td class="mono">9818408</td>
+          <td class="win">WIN</td>
+          <td class="green">BET</td>
+        </tr>
+        <tr>
+          <td class="mono">9818413</td>
+          <td>4</td>
+          <td class='r'>1.51×</td><td class='g'>2.17×</td><td class='g'>5.66×</td><td class='r'>1.03×</td>
+          <td class="mono">9818416</td>
+          <td class="win">WIN</td>
+          <td class="muted">skipped</td>
+        </tr>
+        <tr>
+          <td class="mono">9818419</td>
+          <td>3</td>
+          <td class='g'>2.97×</td><td class='g'>10.90×</td><td class='g'>4.81×</td><td class='r'>1.21×</td>
+          <td class="mono">9818422</td>
+          <td class="win">WIN</td>
+          <td class="muted">skipped</td>
+        </tr>
+        <tr>
+          <td class="mono">9818435</td>
+          <td>4</td>
+          <td class='r'>1.04×</td><td class='g'>2.81×</td><td class='g'>5.84×</td><td class='r'>1.03×</td>
+          <td class="mono">9818438</td>
+          <td class="win">WIN</td>
+          <td class="muted">skipped</td>
+        </tr>
+        <tr>
+          <td class="mono">9818441</td>
+          <td>3</td>
+          <td class='g'>2.88×</td><td class='g'>11.24×</td><td class='r'>1.95×</td><td class='r'>1.85×</td>
+          <td class="mono">9818444</td>
+          <td class="win">WIN</td>
+          <td class="muted">skipped</td>
+        </tr>
+        <tr>
+          <td class="mono">9818446</td>
+          <td>4</td>
+          <td class='r'>1.82×</td><td class='g'>25.96×</td><td class='g'>7.98×</td><td class='g'>2.69×</td>
+          <td class="mono">9818449</td>
+          <td class="win">WIN</td>
+          <td class="muted">skipped</td>
+        </tr>
+        <tr>
+          <td class="mono">9818460</td>
+          <td>3</td>
+          <td class='g'>32.96×</td><td class='r'>1.35×</td><td class='g'>2.61×</td><td class='g'>2.45×</td>
+          <td class="mono">9818463</td>
+          <td class="win">WIN</td>
+          <td class="muted">skipped</td>
+        </tr>
+        <tr>
+          <td class="mono">9818480</td>
+          <td>7</td>
+          <td class='r'>1.26×</td><td class='r'>1.13×</td><td class='r'>1.15×</td><td class='r'>1.33×</td>
+          <td class="mono">9818483</td>
+          <td class="win">WIN</td>
+          <td class="muted">skipped</td>
+        </tr>
+        <tr>
+          <td class="mono">9818501</td>
+          <td>4</td>
+          <td class='r'>1.37×</td><td class='g'>2.95×</td><td class='g'>4.22×</td><td class='g'>10.94×</td>
+          <td class="mono">9818504</td>
+          <td class="win">WIN</td>
+          <td class="muted">skipped</td>
+        </tr>
+        <tr>
+          <td class="mono">9818600</td>
+          <td>3</td>
+          <td class='g'>2.69×</td><td class='g'>3.13×</td><td class='g'>3.04×</td><td class='r'>1.22×</td>
+          <td class="mono">9818603</td>
+          <td class="win">WIN</td>
+          <td class="muted">skipped</td>
+        </tr>
+        <tr>
+          <td class="mono">9818642</td>
+          <td>4</td>
+          <td class='r'>1.18×</td><td class='g'>46.24×</td><td class='r'>1.09×</td><td class='r'>—</td>
+          <td class="mono">9818645</td>
+          <td class="win">WIN</td>
+          <td class="green">BET</td>
+        </tr></tbody>
+  </table>
+
+  <h2>If you commit once per hour (~140 rounds): 3 bets, 19 skips</h2>
+  <table>
+    <thead><tr><th>Trigger round</th><th>Commit round</th><th>Crashed at</th><th>Result</th></tr></thead>
+    <tbody><tr><td class='mono'>9818235</td><td class='mono'>9818238</td><td>4.30×</td><td class='win'>WIN</td></tr><tr><td class='mono'>9818405</td><td class='mono'>9818408</td><td>2.18×</td><td class='win'>WIN</td></tr><tr><td class='mono'>9818642</td><td class='mono'>9818645</td><td>1.09×</td><td class='win'>WIN</td></tr></tbody>
+  </table>
+  <p class="sub">Skipped triggers (already used this hour): <span class="mono">9818250, 9818276, 9818280, 9818288, 9818300, 9818314, 9818322, 9818328, 9818334, 9818367, 9818413, 9818419, 9818435, 9818441, 9818446, 9818460, 9818480, 9818501, 9818600</span></p>
+
+  <h2>All cells that recorded 100%</h2>
+  <table>
+    <thead><tr><th>Pattern → commit</th><th>n</th><th>Wins @1.05</th><th>Lowest crash</th><th>Greens</th></tr></thead>
+    <tbody><tr><td>Reaches 3 reds → bet 3rd round after (+3)</td><td>22</td><td>22/22</td><td class='mono'>1.08×</td><td>17/22</td></tr><tr><td>Reaches 3 reds → bet +6</td><td>20</td><td>20/20</td><td class='mono'>1.05×</td><td>7/20</td></tr><tr><td>Reaches 4 reds → bet +1</td><td>14</td><td>14/14</td><td class='mono'>1.12×</td><td>9/14</td></tr><tr><td>Reaches 4 reds → bet +2</td><td>14</td><td>14/14</td><td class='mono'>1.08×</td><td>11/14</td></tr><tr><td>Reaches 4 reds → bet +5</td><td>12</td><td>12/12</td><td class='mono'>1.05×</td><td>2/12</td></tr><tr><td>Exactly 3 reds → bet +1 (first green after run)</td><td>8</td><td>8/8</td><td class='mono'>2.39×</td><td>8/8</td></tr><tr><td>Exactly 3 reds → bet +3</td><td>8</td><td>8/8</td><td class='mono'>1.33×</td><td>6/8</td></tr><tr><td>Exactly 3 reds → bet +4</td><td>8</td><td>8/8</td><td class='mono'>1.21×</td><td>2/8</td></tr><tr><td>Exactly 3 reds → bet +5</td><td>8</td><td>8/8</td><td class='mono'>1.12×</td><td>5/8</td></tr><tr><td>Exactly 3 reds → bet +6</td><td>8</td><td>8/8</td><td class='mono'>1.14×</td><td>5/8</td></tr><tr><td>Exactly 4 reds → bet +1 (first green after run)</td><td>9</td><td>9/9</td><td class='mono'>2.10×</td><td>9/9</td></tr><tr><td>Exactly 4 reds → bet +2</td><td>9</td><td>9/9</td><td class='mono'>1.09×</td><td>8/9</td></tr><tr><td>Exactly 4 reds → bet +4</td><td>7</td><td>7/7</td><td class='mono'>1.06×</td><td>2/7</td></tr><tr><td>Exactly 4 reds → bet +5</td><td>7</td><td>7/7</td><td class='mono'>1.09×</td><td>1/7</td></tr><tr><td>3rd green of a run → bet +3</td><td>36</td><td>36/36</td><td class='mono'>1.07×</td><td>22/36</td></tr><tr><td>6 rounds after a moon ≥14×</td><td>26</td><td>26/26</td><td class='mono'>1.05×</td><td>14/26</td></tr></tbody>
+  </table>
+
+  <div class="note">
+    <b>Read this before locking a rule.</b> With a 94.29% per-round win rate, a run of 22 straight wins happens by chance 27% of the time. A sweep of 48 pattern/offset cells therefore produces several “100%” cells on pure noise — the permutation test (shuffling rounds within segments, 2,000 trials) found the observed 7 cells and max cell size of 36 to be ordinary (p = 0.82 and 0.66). The one signal that stands above noise is the <b>green rate</b>: the +3 round after a 3-red run was green 17/22 = 77% vs 49.5% baseline (family-wise p ≈ 0.03) — interesting, but n=22 and only one test survives correction. Treat +3 as a hypothesis to forward-test with the recorder, not proof of an edge. No placement changes the −1% house edge per stake.
+  </div>
+</body></html>

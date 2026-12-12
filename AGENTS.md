@@ -5,27 +5,26 @@
 
 ## 1. Strict Immutability Rule
 Every AI agent operating in this repository is strictly barred from modifying, rewriting, loosening, or altering:
-1. The **`1.05×`** Auto Cash Out multiplier.
+1. The **`1.02×`** Auto Cash Out multiplier.
 2. The **100% All-In** capital allocation rule.
-3. The **24/7 Continuous Hunting Cadence**: no hourly cap, no WAT alignment, and no idle window; scans and executes 24/7.
-4. The **Moon → Next-Round Commit Pattern** (the only trigger):
-   - A **moon** is any settled round at or above **`14.00×`** (no upper bound).
-   - **The very next round after the moon is the commit round** — there is no skip round.
-   - The round **before** the moon is not inspected: there is no weak-prefix veto.
-   - There is **no quiet window** after a commit: the next moon at or above `14.00×` triggers again.
-   - A moon that lands **on the commit round itself** settles the order (already cashed at `1.05×`) and is **never** a second trigger.
-   - Moons below `14.00×` do nothing.
-   - The old two-round range pattern (`1.30–1.85` / `1.50–1.99`) is **removed** and no longer applies.
+3. The **3-Red → +3 Commit Pattern** (the only trigger):
+   - **RED** is any settled round below **`2.00×`**; **GREEN** is **`2.00×`** or above.
+   - The trigger is a red run reaching **3 consecutive reds**. Runs may be longer; there is **one trigger per run**; a green resets the counter.
+   - The commit round is the **3rd settled round after that 3rd red**. The two intervening rounds are observed and **never bet**.
    - Startup / reload: watching **always begins from zero**; pre-existing pills are ignored.
-   - Missing or unreadable commit round: **cancel and wait for a fresh moon**.
-5. The **Pre-Flight Lag & Motion Sentinel**:
+   - Missing or unreadable commit round: **cancel and wait for a fresh 3-red trigger**.
+   - The old moon rule (`≥14.00×` → next round) and the two-round range pattern are **removed** and no longer apply.
+4. The **Pre-Flight Lag & Motion Sentinel**:
    - Tracks live animation frame rate via `requestAnimationFrame`.
-   - Any frame gap $\Delta t > 200\text{ms}$ halts order placement until 3 seconds of clean flight elapse.
-6. The **Emergency Queued Order Cancellation Engine**:
+   - Any frame gap $\Delta t > 200\text{ms}$ halts order placement until clean flight elapses.
+5. The **Emergency Queued Order Cancellation Engine**:
    - Clicks "Cancel" immediately if lag spikes, the commit round is unreadable, or the pattern resets while an order is queued.
    - Resets stake to 0 for absolute capital safety.
 
 **AN AGENT HAS ZERO AUTHORITY TO CHANGE THESE RULES UNLESS THE HUMAN USER SPECIFICALLY AND UNAMBIGUOUSLY ORDERS AN EXACT MODIFICATION.**
+
+> Change log: 2026-12-10 — user ordered the switch from 24/7 moon-commit to the hourly 3-red → +3 commit protocol. Rules 3 and 4 above are the locked replacement.
+> Change log: 2026-12-11 — user ordered removal of the hourly cap (24/7 hunting) and change of the auto cash out from 1.05× to 1.02×.
 
 ## 2. In-Page Zero-Token Operations
 * The active engine runs in the Chromium DOM (`window.__crash_bot_interval` and `window.__crash_bot_raf`).
@@ -37,4 +36,4 @@ If the server or system restarted:
 1. Check tab with `preview_status`.
 2. Open BC.Game Crash tab: `https://bc.game/game/crash`.
 3. Evaluate `crash-agent/src/in-page-engine.js` into active tab.
-4. Confirm `#__crash_bot_panel` (alias `window._crash_bot_panel`) mounts and reports `MOON ≥14.00× → COMMIT NEXT ROUND (1.05×)` and `24/7 HUNTING`.
+4. Confirm `#__crash_bot_panel` (alias `window._crash_bot_panel`) mounts and reports `3 REDS -> COMMIT 3RD ROUND AFTER (1.02x)` and `24/7 HUNTING`.

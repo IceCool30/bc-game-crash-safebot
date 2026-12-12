@@ -9,20 +9,16 @@
 
 ## 1. Executive Summary & Purpose
 
-The BC.Game Crash SafeBot is an autonomous, zero-token in-browser engine designed to capture high-probability compounding growth while guarding against the two most lethal vulnerabilities in Crash multiplier environments:
+The BC.Game Crash SafeBot is an autonomous, zero-token in-browser engine designed to execute precisely-timed commits while guarding against the two most lethal vulnerabilities in Crash multiplier environments:
 1. **Lag & Desynchronization Traps**: Executing orders during browser frame drops, packet loss, or canvas freezes where cashout requests fail to register.
-2. **Timing & Stagnation Traps**: Staking during unverified market phases without clear momentum signals.
+2. **Timing & Stagnation Traps**: Staking without a completed pattern signal.
 
-The engine executes the **24/7 Moon → Next-Round Commit Protocol**:
-* **The Mathematical Edge**: At **`1.05×`**, the baseline mathematical win probability of any individual round is **`94.29%`** ($99 / 105$).
-* **The Moon Signal** (a *moon* is any settled round at or above **`14.00×`**):
-  - **The very next round is the commit round** — no skip round, no waiting.
-  - **No weak-prefix veto**: the round before the moon is not inspected.
-  - **No quiet window**: the next moon at or above `14.00×` triggers again immediately.
-  - A moon landing **on the commit round itself** is already cashed at `1.05×` and is never a second trigger.
-  - Moons below `14.00×` do nothing.
+The engine executes the **Continuous 3-Red → +3 Commit Protocol (24/7 Hunting)**:
+* **The Mathematical Edge**: At **`1.02×`**, the baseline mathematical win probability of any individual round is approximately **`98.0%`** ($1/1.02$).
+* **Colour definition**: **RED** = settled round below **`2.00×`**; **GREEN** = **`2.00×`** or above.
+* **The Trigger**: a run of **3 consecutive reds**. Runs may be longer — there is one trigger per run, and a green resets the counter.
+* **The Commit Round**: the **3rd settled round after that 3rd red**. The two intervening rounds are observed and never bet.
 * **Zero-Based Startup**: Watching always begins from zero; pre-existing history pills are never counted.
-* **24/7 Continuous Hunting**: Scans and commits continuously 24/7 with no hourly cap or idle window.
 * **Pre-Flight Lag & Motion Sentinel**: Uses real-time `requestAnimationFrame` delta tracking to hold execution whenever the Crash curve/countdown stutters.
 * **Emergency Abort**: Automatically clicks "Cancel" on a queued order if lag strikes or the trade is cancelled before the round starts.
 
@@ -32,15 +28,14 @@ The engine executes the **24/7 Moon → Next-Round Commit Protocol**:
 
 | Rule | Specification | Guardrail Enforcement |
 | :--- | :--- | :--- |
-| **Auto Cash Out** | **`1.05×`** | Hardcoded. Never increased for "extra profit" or reduced below 1.05x. |
-| **Stake Allocation** | **100% All-In Compounding (Just-In-Time)** | Amount input is strictly zeroed (`0`) during hunting, populated with 100% balance when the range trigger arms, and wiped back to `0` immediately upon settlement. |
-| **Cadence Limit** | **24/7 Continuous Hunting** | Scans and executes 24/7 with no hourly cap or idle window. |
-| **Moon Trigger** | **Moon ≥ `14.00×`** | Every moon commits on the very next round; the round before it is not inspected. |
-| **Moon After Moon** | **Not a separate rule** | A moon on the commit round settles the order at `1.05×` and does not re-trigger. |
-| **Post-Commit Quiet** | **None** | No quiet window; the next moon at or above `14.00×` triggers immediately. |
-| **Execution Point** | **The round immediately after the moon** | Order executed for the first round after the moon settles. |
-| **Startup / Missing Data** | **Zero-based, skip-on-ambiguity** | Watching begins from zero on every injection. Unreadable rounds between a moon and the commit abort the trade and wait for a fresh moon. |
-| **Lag & Motion Sentinel** | **Real-Time Frame Rate Monitor** | Tracks frame deltas via `requestAnimationFrame`. If $\Delta t > 200\text{ms}$, flags lag and holds orders. Requires 3s clean flight to clear. |
+| **Auto Cash Out** | **`1.02×`** | Hardcoded. Never increased for "extra profit" or reduced below 1.02x. |
+| **Stake Allocation** | **100% All-In Compounding (Just-In-Time)** | Amount input is strictly zeroed (`0`) during hunting, populated with 100% balance when the commit is armed, and wiped back to `0` immediately upon settlement. |
+| **Red Definition** | **`< 2.00×`** | Colour split as displayed on BC.Game. |
+| **Trigger** | **3 consecutive reds** | One trigger per run; a green resets the counter. |
+| **Commit Point** | **3rd settled round after the 3rd red** | Two intervening rounds are observed, never bet. |
+| **Cadence** | **24/7 Continuous Hunting** | No hourly cap or idle window; every matured trigger's commit round gets its chance to place an order. |
+| **Startup / Missing Data** | **Zero-based, skip-on-ambiguity** | Watching begins from zero on every injection. An unreadable commit round aborts the trade and waits for a fresh trigger. |
+| **Lag & Motion Sentinel** | **Real-Time Frame Rate Monitor** | Tracks frame deltas via `requestAnimationFrame`. If $\Delta t > 200\text{ms}$, flags lag and holds orders. Clears after clean flight. |
 | **Emergency Abort** | **Queued Order Cancellation** | If an order is queued and lag strikes or pattern verification fails, clicks **`Cancel`** immediately before the round launches. |
 
 ---
@@ -68,29 +63,26 @@ bc-game-crash-safebot/
 
 ```mermaid
 flowchart TD
-    Hunt["🔍 Phase: WATCHING 24/7<br/>starts from zero"] --> Check{"New settled round"}
-    Check -- "Not a moon (below 14.00x)" --> Hunt
-    Check -- "Moon ≥ 14.00x (round before it is irrelevant)" --> LagCheck{"Lag Sentinel Check<br/>Smooth Frame Rate?"}
+    Hunt["Phase: HUNTING (from zero)<br/>count consecutive reds"] --> Check{"New settled round"}
+    Check -- "Green (>= 2.00x)" --> Reset["Red run reset to 0"] --> Hunt
+    Check -- "Red, run < 3" --> Hunt
+    Check -- "Red, run reaches 3" --> Count["TRIGGER: 3 consecutive reds<br/>commit in 3 rounds (2 observed)"]
 
-    LagCheck -- "Lag Spike / Stutter (dt > 200ms)" --> LagHold["⚠️ HOLD (LAG DETECTED)<br/>Stake = 0, Waiting for Smooth Flight"]
-    LagHold --> LagCheck
+    Count --> Intervene{"Each of the next 2 rounds"}
+    Intervene -- "rounds 1 and 2" --> Intervene
+    Intervene -- "after round 2 settles" --> LagCheck{"Lag Sentinel<br/>Smooth frame rate?"}
 
-    LagCheck -- "Smooth Flight (60 FPS)" --> QueueBet["🚀 COMMIT THE VERY NEXT ROUND<br/>100% All-In @ 1.05x Auto Cash Out"]
+    LagCheck -- "Lag spike / stutter" --> LagHold["HOLD (LAG DETECTED)<br/>stake = 0 until clean flight"] --> LagCheck
+    LagCheck -- "Smooth flight" --> QueueBet["COMMIT THE 3RD ROUND AFTER<br/>100% All-In @ 1.02x"]
 
-    QueueBet --> CountdownWindow{"Countdown Window (6.0s ➔ 0.0s)"}
-
-    CountdownWindow -- "Lag Spike Detected" --> Abort["🚨 EMERGENCY CANCEL<br/>Click Cancel, Zero Stake, Hold"]
+    QueueBet --> CountdownWindow{"Countdown window"}
+    CountdownWindow -- "Lag spike" --> Abort["EMERGENCY CANCEL<br/>click Cancel, zero stake"] --> Hunt
     CountdownWindow -- "Unreadable round / trade cancelled" --> Abort
-    CountdownWindow -- "No settlement within 90s" --> Abort
-    Abort --> Hunt
+    CountdownWindow -- "No placement within 8s" --> Abort
+    CountdownWindow -- "Round launches cleanly" --> Flight["Round in flight<br/>waiting for 1.02x cash out"]
 
-    CountdownWindow -- "Round Launches Cleanly" --> Flight["🛸 Round In Flight<br/>Waiting for Auto Cash Out @ 1.05x"]
-
-    Flight -- "Multiplier >= 1.05x" --> Win["🏆 WIN (+5% Compounding)<br/>back to watching"]
-    Flight -- "Instant Bust < 1.05x" --> Loss["💥 LOSS<br/>back to watching"]
-
-    Win --> Hunt
-    Loss --> Hunt
+    Flight -- ">= 1.02x" --> Win["WIN (+2%)<br/>back to watching"] --> Hunt
+    Flight -- "< 1.02x" --> Loss["LOSS<br/>back to watching"] --> Hunt
 ```
 
 ---
@@ -101,4 +93,4 @@ flowchart TD
 * **Disaster Recovery**:
   1. Open BC.Game Crash tab: `https://bc.game/game/crash`.
   2. Inject `crash-agent/src/in-page-engine.js` via `preview_evaluate`.
-  3. Confirm `#__crash_bot_panel` mounts and displays `MOON ≥14.00× → COMMIT NEXT ROUND (1.05×)` and `24/7 HUNTING`.
+  3. Confirm `#__crash_bot_panel` mounts and displays `3 REDS -> COMMIT 3RD ROUND AFTER (1.02x)` and `24/7 HUNTING`.

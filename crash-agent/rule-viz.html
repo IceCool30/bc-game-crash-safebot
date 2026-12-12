@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Continuous 3-Red → +3 Commit Rule — Visualization</title>
+<style>
+  body { font-family: ui-monospace, Menlo, Consolas, monospace; background:#0d1117; color:#e6edf3; margin:24px; }
+  h1 { font-size:20px; } h2 { font-size:16px; margin-top:28px; }
+  .rule { background:#161b22; border:1px solid #2a3540; border-radius:8px; padding:12px 16px; margin:12px 0; font-size:13px; line-height:1.5; }
+  table { border-collapse:collapse; margin:12px 0; font-size:13px; }
+  th, td { border:1px solid #2a3540; padding:6px 12px; text-align:left; }
+  th { background:#161b22; }
+  .red { color:#f85149; font-weight:bold; }
+  .green { color:#3fb950; font-weight:bold; }
+  .trigger { color:#d29922; font-weight:bold; }
+  .commit { color:#7ee787; font-weight:bold; }
+  .skip { color:#8b949e; }
+  .flow { background:#161b22; border:1px solid #2a3540; border-radius:8px; padding:12px 16px; font-size:13px; line-height:1.7; white-space:pre; }
+  .note { color:#8b949e; font-size:12px; margin-top:6px; }
+</style>
+</head>
+<body>
+<h1>Continuous 3-Red → +3 Commit Rule (24/7 Hunting) — Visualization</h1>
+
+<div class="rule">
+<strong>The rule:</strong> RED = crash below <code>2.00×</code>; GREEN = ≥ 2.00×.<br>
+A run of <strong>3 consecutive reds</strong> is the trigger. The commit is placed on the <strong>3rd settled round after the 3rd red</strong> (the 2 intervening rounds are observed, never bet). There is <strong>no hourly cap</strong> (24/7 hunting): every matured trigger gets its commit chance, any time of day. Execution: 100% all-in, auto cash out at <strong>1.02×</strong>.
+</div>
+
+<h2>1) One trigger: red red red → skip 2 → commit on round 6</h2>
+
+<table>
+  <tr><th>Round</th><th>Multiplier</th><th>Colour</th><th>Role</th></tr>
+  <tr><td>1</td><td>1.20x</td><td class="red">red</td><td class="red">red-run (count 1/3)</td></tr>
+  <tr><td>2</td><td>1.95x</td><td class="red">red</td><td class="red">red-run (count 2/3)</td></tr>
+  <tr><td>3</td><td>1.40x</td><td class="red">red</td><td class="trigger">3rd red → TRIGGER (countdown = 2)</td></tr>
+  <tr><td>4</td><td>2.10x</td><td class="green">green</td><td class="skip">skip (observed, round 1 after trigger)</td></tr>
+  <tr><td>5</td><td>1.30x</td><td class="red">red</td><td class="skip">skip (observed, round 2 after trigger)</td></tr>
+  <tr><td>6</td><td>1.09x</td><td class="red">red</td><td class="commit">commit round (3rd round after 3rd red) → ORDER placed (all-in @ 1.02x)</td></tr>
+</table>
+<p class="note">The commit round is the 3rd settled round after the 3rd red: rounds 4 and 5 are observed only. The order is clicked during the commit round's countdown window; its settlement (round 6) determines win/loss vs 1.02x.</p>
+
+<h2>2) 24/7 hunting: a second trigger still commits (no hourly cap)</h2>
+
+<table>
+  <tr><th>Round</th><th>Multiplier</th><th>Colour</th><th>Role</th></tr>
+  <tr><td>7</td><td>1.20x</td><td class="red">red</td><td class="red">red-run (count 1/3)</td></tr>
+  <tr><td>8</td><td>1.30x</td><td class="red">red</td><td class="red">red-run (count 2/3)</td></tr>
+  <tr><td>9</td><td>1.50x</td><td class="red">red</td><td class="trigger">3rd red → TRIGGER</td></tr>
+  <tr><td>10</td><td>2.20x</td><td class="green">green</td><td class="skip">skip (observed)</td></tr>
+  <tr><td>11</td><td>1.60x</td><td class="red">red</td><td class="skip">skip (observed)</td></tr>
+  <tr><td>12</td><td>1.08x</td><td class="red">red</td><td class="commit">commit round → ORDER placed (all-in @ 1.02x)</td></tr>
+</table>
+<p class="note">Because there is no hourly cap, this second trigger's commit is not skipped — the bot keeps hunting 24/7.</p>
+
+<h2>3) State flow</h2>
+<div class="flow">HUNTING (red count 0-2)
+  ├─ GREEN (≥2.00x) ── red count reset to 0
+  ├─ RED, count &lt; 3 ── red count +1
+  └─ RED, count = 3 ── TRIGGER (countdown = 2)
+HUNTING ── 2 observed rounds ──&gt; ARMED (commit round reached, commitOffset = 3)
+ARMED ── hour free is not required (24/7) ──&gt; click Bet on commit round (all-in @ 1.02x) → order queued
+Order settles on the commit round's multiplier (win if ≥ 1.02x) → back to HUNTING</div>
+</body>
+</html>
